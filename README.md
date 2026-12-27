@@ -2,7 +2,7 @@
 
 The objective of this project is to create a 6530 emulation client to connect to HPE NonStop systems. It should run under either Windows, Linux or macOS operating systems, so Python with a PySide6 GUI seemed to be a good choice.
 
-There is no ambition to re-create a full-fledged client such as Comforte MR-Win6530 or CrystalPoint OutsideView, but instead a limited 6530 client application that can run anywhere and connect to NonStop through SSH with either password or private key.
+There is no ambition to re-create a full-fledged client such as ***Comforte MR-Win6530*** or ***CrystalPoint OutsideView***, but instead a limited 6530 client application that can run _anywhere_ and connect to NonStop through SSH with either password or private key.
 
 It should however support both conversational and block modes with a few mandatory BLOCK-mode applications supported, so far here is the tested list of BLOCK-mode applications:
 
@@ -31,7 +31,7 @@ Only two applications use an harcoded list of function keys:
 	- F8  = Copy line  
 	- F9  = Break line  
 	- F10 = Join line  
-	- 
+
 	- Shift + F1  = BOF  
 	- Shift + F2  = EOF  
 	- Shift + F3  = Back 1 line  
@@ -67,7 +67,7 @@ I also tried to stick to the Tango color palette, so far no flexible color manag
 
 ## 📥 Download and Installation
 
-Download the latest version for your operating system from the [Releases](https://github.com<TUO_USERNAME>/py6530/releases/latest) page.
+Download the latest version for your operating system from the [Releases](https://github.com/berrfred/py6530/releases/latest) page.
 
 ---
 
@@ -87,24 +87,24 @@ Download the latest version for your operating system from the [Releases](https:
 ---
 
 ### 🪟 Windows
-1. Scarica il file **`py6530-windows-x64.zip`**.
-2. **Importante:** Fai clic destro sul file `.zip` e seleziona **Estrai tutto...** (non avviare il programma dall'anteprima del file compresso).
-3. Apri la cartella estratta `py6530` e fai doppio clic su **`py6530.exe`**.
-   * *Consiglio:* Per creare un'icona sul desktop, fai clic destro su `py6530.exe` -> **Invia a** -> **Desktop (crea collegamento)**.
+1. Download **`py6530-windows-x64.zip`**.
+2. **Important:** Right click on file `.zip` and select **Extract all...** (do not run the program from the preview of the compressed file).
+3. Open the extracted folder `py6530` and double-click on **`py6530.exe`**.
+   * *Advise:* To create an icon on desktop, right click on `py6530.exe` -> **Sent to** -> **Desktop (create link)**.
 
-> **Nota al primo avvio (Windows SmartScreen):** Se compare la schermata blu *"PC protetto da Windows"*, clicca su **Ulteriori informazioni** e poi su **Esegui comunque**. Questo avviso compare solo la prima volta perché l'applicazione non utilizza un certificato commerciale a pagamento.
+> **Note on first run (Windows SmartScreen):** Should a blu screen *"PC protetto da Windows"* appear, click on **Further information** and then on **Run anyway**. This alert appears only the first time because the applicazione does not use a commercial certificate.
 
 ---
 
 ### 🍎 macOS
-1. Scarica il file **`py6530-macos-universal.zip`** e fai doppio clic per estrarlo.
-2. Trascina **`py6530.app`** dentro la cartella **Applicazioni** del Finder.
+1. Download **`py6530-macos-universal.zip`** and double-click to extract.
+2. Drag **`py6530.app`** inside folder **Applications** of Finder.
 
-> **Nota al primo avvio (Apple Gatekeeper):** Se macOS blocca l'apertura con l'avviso *"Impossibile aprire py6530 perché lo sviluppatore non può essere verificato"*:
-> 1. Fai clic su **OK** o **Fine** per chiudere l'avviso.
-> 2. Apri **Impostazioni di Sistema** -> **Privacy e sicurezza**.
-> 3. Scorri verso il basso fino alla sezione Sicurezza e clicca su **Apri comunque** accanto al messaggio relativo a `py6530.app`.
-> 4. Dalla volta successiva l'app si aprirà normalmente con un doppio clic.
+> **Note on first run (Apple Gatekeeper):** Should macOS block the opening with a message like *"Cannot open py6530 because the authenticity of developer cannot be verified"*:
+> 1. Click on **OK** or **End** to close the alert.
+> 2. Open **System settings** -> **Privacy and security**.
+> 3. Scroll down until Security section and click on **Open anyway** besides `py6530.app`.
+> 4. From now on the app will normally open with a double-click.
 
 ---
 
