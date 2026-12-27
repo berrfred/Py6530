@@ -26,7 +26,7 @@ cat <<EOF > "$DESKTOP_DIR/$APP_NAME.desktop"
 Name=py6530
 Comment=Applicazione py6530
 Exec=$INSTALL_DIR/$APP_NAME
-Icon=$INSTALL_DIR/_internal/assets/logo.png
+Icon=$INSTALL_DIR/_internal/ui/logo.png
 Type=Application
 Categories=Utility;
 Terminal=false

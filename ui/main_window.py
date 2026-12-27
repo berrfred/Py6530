@@ -1,9 +1,11 @@
 import json
+from pathlib import Path
+import sys
 
 from PySide6.QtCore import (Qt, QSize, QTimer)
 from PySide6.QtGui import (QAction, QIcon, QPixmap)
 from PySide6.QtWidgets import (
-	QMainWindow,
+	QApplication, QMainWindow,
 	QDialog, QDialogButtonBox, QFileDialog, QGraphicsOpacityEffect, QHBoxLayout, QLabel,
 	QMessageBox, QPushButton, QStyle, QToolBar, QVBoxLayout,
 	QStackedWidget, QTabWidget, QWidget
@@ -11,6 +13,14 @@ from PySide6.QtWidgets import (
 
 from ui.login_dialog import LoginDialog
 from ui.session_tab import SessionTab
+
+def get_ui_asset(filename: str) -> str:
+	if hasattr(sys, '_MEIPASS'):
+		base_path = Path(sys._MEIPASS)
+	else:
+		# Attenzione: se questa funzione è dentro un file in ui/, usa .parent.parent
+		base_path = Path(__file__).resolve().parent.parent
+	return str(base_path / "ui" / filename)
 
 #-------------------------------------------------------------------------------------------------------------------------------------------
 #--- GUI
@@ -24,6 +34,13 @@ class MainWindow(QMainWindow):
 			"QMenuBar, QMenu { font-size: 16px; }"
 			"QToolTip { background-color: #2e3436; color: #eeeeec; padding: 2px 4px; font-size: 16px; }"
 		)
+		self.icon = QIcon(get_ui_asset("logo.svg"))
+		#app_icon = QIcon()
+		#for size in (16, 24, 32, 48, 64, 128, 256):
+		#	app_icon.addPixmap(self.icon.pixmap(size, size))
+		self.setWindowIcon(self.icon)
+		if QApplication.instance() is not None:
+			QApplication.instance().setWindowIcon(self.icon)
 
 		self._setup_menubar()
 		self._setup_toolbar()
@@ -133,7 +150,7 @@ class MainWindow(QMainWindow):
 		empty_layout.setAlignment(Qt.AlignCenter)
 
 		bg_logo = QLabel(empty_page)
-		bg_pix = QIcon("ui/logo.svg").pixmap(512, 512)
+		bg_pix = self.icon.pixmap(512, 512)
 		bg_logo.setPixmap(bg_pix)
 		bg_logo.setAlignment(Qt.AlignCenter)
 		opacity = QGraphicsOpacityEffect(bg_logo)
@@ -318,7 +335,7 @@ class MainWindow(QMainWindow):
 
 		# Logo a sinistra
 		logo_label = QLabel(dlg)
-		pix = QIcon("ui/logo.svg").pixmap(256, 256)
+		pix = self.icon.pixmap(256, 256)
 		logo_label.setPixmap(pix)
 		logo_label.setAlignment(Qt.AlignTop | Qt.AlignHCenter)
 		main_layout.addWidget(logo_label)
@@ -336,8 +353,9 @@ class MainWindow(QMainWindow):
 			"<span style='color:#4e9a06; font-weight:bold;'>&#10004;</span>&nbsp;&nbsp;"
 			"Multiple session tabs and profiles management</p>"
 			"<hr>"
-			"<p>Copyright &copy; 2026 - F.Berrouet "
-			"(&lt;<a href='mailto:frederic.berrouet@gmail.com'>frederic.berrouet@gmail.com</a>&gt;)</p>"
+			"<p>Copyright &copy; 2026 - F.Berrouet - "
+			"<a href='mailto:frederic.berrouet@gmail.com'>frederic.berrouet@gmail.com</a><br>"
+			"<a href='https://github.com/berrfred/Py6530'>https://github.com/berrfred/Py6530</a></p>"
 			"<p>This program is free software, released under the terms of the <br>"
 			"<b>GNU General Public License v3.0 (GPLv3)</b>.</p>"
 		)
