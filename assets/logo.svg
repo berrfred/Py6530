@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="py6530-logo" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="borderGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0046ad"/>
+      <stop offset="55%" stop-color="#3465a4"/>
+      <stop offset="100%" stop-color="#e30613"/>
+    </linearGradient>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#383e40"/>
+      <stop offset="100%" stop-color="#1f2324"/>
+    </linearGradient>
+    <linearGradient id="chamGrad" x1="0%" y1="0%" x2="100%" y2="20%">
+      <stop offset="0%" stop-color="#3465a4"/>
+      <stop offset="45%" stop-color="#4e9a06"/>
+      <stop offset="100%" stop-color="#8ae234"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Scudo App-Badge con bordo Blu/Rosso -->
+  <path d="M128 14 L226 48 V124 C226 184 182 224 128 242 C74 224 30 184 30 124 V48 Z"
+        fill="url(#bgGrad)" stroke="url(#borderGrad)" stroke-width="8" stroke-linejoin="round"/>
+
+  <!-- Filetto interno -->
+  <path d="M128 26 L214 56 V123 C214 176 175 212 128 228 C81 212 42 176 42 123 V56 Z"
+        fill="none" stroke="#4e5659" stroke-width="1.5"/>
+
+  <!-- Lucchetto Security SSH centrato in alto -->
+  <g transform="translate(117, 40)">
+    <rect x="0" y="10" width="22" height="17" rx="3" fill="#0046ad" stroke="#729fcf" stroke-width="1.8"/>
+    <path d="M5 10 V6 A6 6 0 0 1 17 6 V10" fill="none" stroke="#eeeeec" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="11" cy="18" r="2" fill="#eeeeec"/>
+  </g>
+
+  <!-- Ramo / linea base su cui poggia il camaleonte -->
+  <line x1="68" y1="145" x2="188" y2="145" stroke="#555753" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- Camaleonte dettagliato -->
+  <g id="chameleon">
+    <!-- Corpo, dorso arcuato, caschetto cefalico e muso -->
+    <path d="M84 134
+             C78 114, 92 84, 124 80
+             C140 78, 154 82, 162 75
+             C167 71, 173 74, 174 81
+             C175 88, 184 95, 194 102
+             C198 105, 198 110, 192 113
+             C184 117, 174 118, 165 117
+             C156 125, 138 131, 114 131
+             C98 131, 89 133, 84 134 Z"
+          fill="url(#chamGrad)" stroke="#73d216" stroke-width="2" stroke-linejoin="round"/>
+
+    <!-- Cresta dorsale seghettata -->
+    <path d="M98 99 L102 92 L106 95 L111 86 L116 90 L122 81 L127 86 L134 79 L139 84 L146 78 L151 83"
+          fill="none" stroke="#8ae234" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Coda a spirale stretta -->
+    <path d="M85 132
+             C64 136, 51 122, 54 105
+             C57 90, 72 86, 80 96
+             C86 104, 80 116, 70 115
+             C63 114, 61 106, 66 102"
+          fill="none" stroke="#4e9a06" stroke-width="5.5" stroke-linecap="round"/>
+    <path d="M85 132
+             C64 136, 51 122, 54 105
+             C57 90, 72 86, 80 96
+             C86 104, 80 116, 70 115"
+          fill="none" stroke="#8ae234" stroke-width="1.8" stroke-linecap="round"/>
+
+    <!-- Striature circuitali sul fianco -->
+    <g stroke="#222628" stroke-width="2" stroke-linecap="round" opacity="0.65">
+      <path d="M110 96 C112 106, 112 116, 110 124"/>
+      <path d="M124 91 C126 103, 126 115, 124 124"/>
+      <path d="M138 90 C140 102, 140 113, 138 122"/>
+      <path d="M151 93 C152 102, 152 110, 151 117"/>
+    </g>
+
+    <!-- Zampa posteriore e anteriore con dita prensili -->
+    <g fill="none" stroke="#73d216" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M106 129 L99 138 L104 145"/>
+      <path d="M100 145 H109"/>
+      <path d="M154 121 L161 134 L156 145"/>
+      <path d="M152 145 H161"/>
+    </g>
+
+    <!-- Bocca / sorriso sottile -->
+    <path d="M174 110 Q185 111 194 107" fill="none" stroke="#222628" stroke-width="1.6" stroke-linecap="round"/>
+
+    <!-- Occhio torretta tipico del camaleonte -->
+    <circle cx="170" cy="96" r="7" fill="#222628" stroke="#8ae234" stroke-width="2"/>
+    <circle cx="170" cy="96" r="4" fill="#4e9a06"/>
+    <circle cx="171.5" cy="95.5" r="1.8" fill="#eeeeec"/>
+  </g>
+
+  <!-- Prompt fosforico 6530>_ contenuto all'interno del bordo grigio -->
+  <rect x="74" y="156" width="108" height="32" rx="6" fill="#1b1e1f" stroke="#3c4345" stroke-width="1.5"/>
+  <text x="128" y="179" text-anchor="middle" font-family="monospace" font-weight="bold"
+        font-size="21" fill="#32cc32" letter-spacing="1">6530&gt;_</text>
+</svg>
