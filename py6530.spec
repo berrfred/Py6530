@@ -1,5 +1,6 @@
 # -*- mode: python ; coding: utf-8 -*-
 import sys
+from PyInstaller.utils.hooks import collect_submodules
 
 block_cipher = None
 
@@ -21,7 +22,7 @@ a = Analysis(
         ('ui/*.ico', 'ui'),
         ('ui/*.icns', 'ui'),
     ],
-    hiddenimports=[],
+    hiddenimports=collect_submodules('asyncssh'),
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
