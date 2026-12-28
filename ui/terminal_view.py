@@ -4,26 +4,11 @@ from PySide6.QtCore import (Qt, QPoint, QTimer)
 from PySide6.QtWidgets import (QApplication, QHBoxLayout, QLabel, QListWidget, QScrollBar, QVBoxLayout, QWidget)
 from PySide6.QtGui import (QColor, QFont, QFontMetrics, QFontMetricsF, QPainter)
 
-#-------------------------------------------------------------------------------------------------------------------------------------------
-#--- Common formatting (colors, fonts, ecc.)
-#-------------------------------------------------------------------------------------------------------------------------------------------
+from ui.tango_colors import TangoColor
 
-""" Tango Palette
-#--- Existing Wp conventions ------------------
-Wp BioGreen		#30e030		#32cc32		#00b000
-Wp FocusRed		#f07568		#e0584e		#b00000
-#--- Tango Style ------------------------------
-Scarlet Red		#ef2929		#cc0000		#a40000
-Butter			#fce94f		#edd400		#c4a000
-Orange			#fcaf3e		#f57900		#ce5c00
-Chocolate		#e9b96e		#c17d11		#8f5902
-Chameleon		#8ae234		#73d216		#4e9a06
-Sky Blue		#729fcf		#3465a4		#204a87
-Plum			#ad7fa8		#75507b		#5c3566
-#----------------------------------------------
-Aluminum 1		#888a85		#555753		#2e3436
-Aluminum 2		#eeeeec		#d3d7cf		#babdb6
-"""
+#-------------------------------------------------------------------------------------------------------------------------------------------
+#--- Common formatting (colors, fonts, keys, ecc.)
+#-------------------------------------------------------------------------------------------------------------------------------------------
 
 # Mappa indice base (0..11) dei 12 tasti funzione fisici
 FKEY_INDEX_MAP = {
@@ -38,23 +23,23 @@ FKEY_INDEX_MAP = {
 #-------------------------------------------------------------------------------------------------------------------------------------------
 class TerminalCanvas(QWidget):
 	
-	COLOR_ALERT_FG = QColor("#ef2929")
-	COLOR_DEFAULT_BG = QColor("#2e3436")
-	COLOR_DEFAULT_FG = QColor("#8ae234")
-	COLOR_DEFAULT_CS = QColor("#eeeeec")
-	COLOR_DEFAULT_SEL_BG = QColor("#edd400")
-	COLOR_DEFAULT_SEL_FG = QColor("#2e3436")
-	COLOR_DIM_BAR_BG = QColor("#555753")
-	COLOR_DIM_BAR_FG = QColor("#4e9a06")
-	COLOR_PROTECTED_FG = QColor("#8ae234")
-	COLOR_PROTECTED_DIM_UL_FG = QColor("#3465a4")
-	COLOR_PROTECTED_CS = QColor("#e9b96e")
-	COLOR_REV_HEADER_BG = QColor("#3465a4")
-	COLOR_REV_HEADER_FG = QColor("#2e3436")
-	COLOR_RECALL_BG = QColor("#eeeeec")
-	COLOR_RECALL_FG = QColor("#2e3436")
-	COLOR_RECALL_SEL_BG = QColor("#3465a4")
-	COLOR_RECALL_SEL_FG = QColor("#eeeeec")
+	COLOR_ALERT_FG = TangoColor.SCARLET_RED_LIGHT.qcolor
+	COLOR_DEFAULT_BG = TangoColor.ALUMINIUM_2_DARK.qcolor
+	COLOR_DEFAULT_FG = TangoColor.CHAMELEON_LIGHT.qcolor
+	COLOR_DEFAULT_CS = TangoColor.ALUMINIUM_1_LIGHT.qcolor
+	COLOR_DEFAULT_SEL_BG = TangoColor.BUTTER_MEDIUM.qcolor
+	COLOR_DEFAULT_SEL_FG = TangoColor.ALUMINIUM_2_DARK.qcolor
+	COLOR_DIM_BAR_BG = TangoColor.ALUMINIUM_2_MEDIUM.qcolor
+	COLOR_DIM_BAR_FG = TangoColor.CHAMELEON_DARK.qcolor
+	COLOR_PROTECTED_FG = TangoColor.CHAMELEON_LIGHT.qcolor
+	COLOR_PROTECTED_DIM_UL_FG = TangoColor.SKY_BLUE_MEDIUM.qcolor
+	COLOR_PROTECTED_CS = TangoColor.CHOCOLATE_LIGHT.qcolor
+	COLOR_REV_HEADER_BG = TangoColor.SKY_BLUE_MEDIUM.qcolor
+	COLOR_REV_HEADER_FG = TangoColor.ALUMINIUM_2_DARK.qcolor
+	COLOR_RECALL_BG = TangoColor.ALUMINIUM_1_LIGHT.qcolor
+	COLOR_RECALL_FG = TangoColor.ALUMINIUM_2_DARK.qcolor
+	COLOR_RECALL_SEL_BG = TangoColor.SKY_BLUE_MEDIUM.qcolor
+	COLOR_RECALL_SEL_FG = TangoColor.ALUMINIUM_1_LIGHT.qcolor
 
 	"""Area grafica che disegna la griglia 6530 + lo storico (scrollback)."""
 	def __init__(self, engine, send_callback, special_key_callback, parent_view):

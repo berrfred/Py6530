@@ -29,6 +29,8 @@ _patch_qasync_for_py315()
 
 if __name__ == "__main__":
 	app = QApplication(sys.argv)
+	app.setStyle("Fusion")
+
 	loop = qasync.QEventLoop(app)
 	asyncio.set_event_loop(loop)
 

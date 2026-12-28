@@ -2,9 +2,9 @@
 
 The objective of this project is to create a 6530 emulation client to connect to HPE NonStop systems. It should run under either Windows, Linux or macOS operating systems, so Python with a PySide6 GUI seemed to be a good choice.
 
-There is no ambition to re-create a full-fledged client such as ***Comforte MR-Win6530*** or ***CrystalPoint OutsideView***, but instead a limited 6530 client application that can run _anywhere_ and connect to NonStop through SSH with either password or private key.
+There is no ambition to re-create a full-fledged client such as ***Comforte MR-Win6530*** or ***CrystalPoint OutsideView***, but instead a lightweight 6530 client application that can run _anywhere_ and connect to NonStop through SSH with either password or private key.  Other terminal types are already addressed by plenty of other free and commercial applications while 6530 is much more difficult to find.
 
-It should however support both conversational and block modes with a few mandatory BLOCK-mode applications supported, so far here is the tested list of BLOCK-mode applications:
+It should however support every feature of a 6530-terminal, in particular both conversational and block modes with a few mandatory BLOCK-mode applications. Any application could potentially be added but here is the currently supported and tested list of BLOCK-mode applications:
 
 - DSM/SCM HPE Maintenance Interface (volume $dsmscm.zdsmscm; run zphihmi)
 - EDIT (edit)
@@ -15,47 +15,52 @@ It should however support both conversational and block modes with a few mandato
 
 ## Function Keys
 
-I made an effort to auto enable/disable the function keys (F1..F16, SF1..SF16) and adapt the tooltips when presented by an application as a key[=-]value pair in the last 5 rows. Also note that unavailable physical keys from 13 to 16 are emulated with Ctrl+F3..F6 and Ctrl+Shift+F3..F6.
+I made an effort to auto-enable/disable the function keys (F1..F16, SF1..SF16) and adapt the tooltips when presented by an application as a key[=-]value pair in the last 5 rows. Also keep in mind that unavailable physical keys from 13 to 16 are emulated with Ctrl+F3..F6 and Ctrl+Shift+F3..F6, in addition to the provided toolbar.
 
-Only two applications use an harcoded list of function keys:
+Only two applications use an hardcoded list of function keys:
 
 - EDIT  
 
-	- F1  = Page Up (like keyboard physical key)  
-	- F2  = Page Down (like keyboard physical key)  
-	- F3  = Back 8 lines  
-	- F4  = Ahead 8 lines  
-	- F5  = Insert 1 line  
-	- F6  = Cut 1 line  
-	- F7  = Get line  
-	- F8  = Copy line  
-	- F9  = Break line  
-	- F10 = Join line  
+	```ini
+		F1  = Page Up (like keyboard physical key)  
+		F2  = Page Down (like keyboard physical key)  
+		F3  = Back 8 lines  
+		F4  = Ahead 8 lines  
+		F5  = Insert 1 line  
+		F6  = Cut 1 line  
+		F7  = Get line  
+		F8  = Copy line  
+		F9  = Break line  
+		F10 = Join line  
 
-	- Shift + F1  = BOF  
-	- Shift + F2  = EOF  
-	- Shift + F3  = Back 1 line  
-	- Shift + F4  = Ahead 1 line  
-	- Shift + F5  = Insert page  
-	- Shift + F6  = Cut page  
-	- Shift + F7  = Get page  
-	- Shift + F8  = Copy page  
-	- Shift + F12 = Insert col (on all lines of current page)  
-	- Shift + F16 = Exit  
+		Shift + F1  = BOF  
+		Shift + F2  = EOF  
+		Shift + F3  = Back 1 line  
+		Shift + F4  = Ahead 1 line  
+		Shift + F5  = Insert page  
+		Shift + F6  = Cut page  
+		Shift + F7  = Get page  
+		Shift + F8  = Copy page  
+		Shift + F12 = Insert col (on all lines of current page)  
+		Shift + F16 = Exit  
+	```
 
 - SYSBUSY  
 
-	- F1 = Process  
-	- F2 = CPU  
-	- Shift + F16 = exit  
+	```ini
+		F1 = Process  
+		F2 = CPU  
+		Shift + F16 = exit  
+	```
 
 ## Connection Profiles
 
-A .py6530 folder under your home directory might be a good choice to save and load your *Connection profiles* with command history but they can be saved anywhere as independent json files.
+A .py6530 folder under your home directory might be a good choice to save and load your *Connection profiles* with hostname, username and command history but they can be saved anywhere as independent json files.
 
 ## Requirements
 
 The GUI uses the Qt framework for Python (**PySide6**) and the following packages have also been used:
+
 ```
  asyncssh
  bcrypt (to handle modern OpenSSH format -----BEGIN OPENSSH PRIVATE KEY-----)
@@ -63,7 +68,7 @@ The GUI uses the Qt framework for Python (**PySide6**) and the following package
  qasync
  ```
 
-I also tried to stick to the Tango color palette, so far no flexible color management has been introduced ... maybe one day.
+I also tried to stick to the Tango color palette and so far no flexible color management has been introduced ... maybe one day themes could be handled but this is not the priority.
 
 ## 📥 Download and Installation
 
@@ -110,7 +115,7 @@ Download the latest version for your operating system from the [Releases](https:
 
 ## 🛠️ Running from source code (Developers)
 
-Should you prefer running the application through the Python interpreter:
+Should you prefer running the application through your system's Python interpreter:
 
 ```bash
 git clone https://github.com/berrfred/py6530.git
@@ -125,7 +130,13 @@ python main.py
 
 The application was not built following a strict technical specification but it is the result of many debugging sessions to check and compare with MR-Win6530 exchanged TX/RX packets.
 
-After understanding the **term_type** `TN6530-8` to be used, our connection was initially stuck at **STN82** and debugging has been very useful to understand how to get to **STN44** stage.  Also building the Machine State for BLOCK mode required a lot of debugging and non-regression tests as applications were added to the tested and supported list.  Also Gemini proved as a good help to identify every useful state by analyzing both traces and snapshots.
+After understanding the **term_type** `TN6530-8` to be used, our connection was initially stuck at **STN82** and debugging has been very useful to understand how to get to **STN44** stage.  Also building the Machine State for BLOCK mode required a lot of debugging and non-regression tests as applications were added to the tested and supported list.
+
+STNCOM (under $system.zssh) and its ability to trace a 6530 dialog combined with GTRED to convert a trace into a human-readable output have revealed unvaluable tools.
+
+Last but not least, Gemini provided a precious help to identify every useful state by analyzing both traces and GUI snapshots.
+
+Below an example of banner that gets printed after successful connection:
 
 ```
 STN00 Connected to STN B55 2026/12/06 08:34 \SVIMI6.$ZPTY.#ZWN1065
@@ -150,7 +161,7 @@ TRACE ON $dsmscm.tr6530.TR6530xy
 ```
 
 Open another TACL session through a working client such as MR-Win6530 and take note of the session number, e.g. $ZPTY.#ZWN1065.
-The generated trace will provide very useful information on the exchanged bytes between client and server ...
+The generated trace will provide very useful information on the exchanged bytes between client and server.
 
 Stop STN tracing:
 
