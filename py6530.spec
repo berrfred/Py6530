@@ -6,21 +6,18 @@ block_cipher = None
 
 # Sceglie l'icona giusta in base al sistema su cui stai compilando
 if sys.platform == 'win32':
-    icon_file = 'ui/logo.ico'
+    icon_file = 'ui/icons/logo.ico'
 elif sys.platform == 'darwin':
-    icon_file = 'ui/logo.icns'
+    icon_file = 'ui/icons/logo.icns'
 else:
-    icon_file = 'ui/logo.png'
+    icon_file = 'ui/icons/logo.png'
 
 a = Analysis(
     ['main.py'],
     pathex=[],
     binaries=[],
     datas=[
-        ('ui/*.svg', 'ui'),
-        ('ui/*.png', 'ui'),
-        ('ui/*.ico', 'ui'),
-        ('ui/*.icns', 'ui'),
+        ('ui/icons/*', 'ui/icons'),
     ],
     hiddenimports=collect_submodules('asyncssh'),
     hookspath=[],

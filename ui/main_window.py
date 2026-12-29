@@ -13,14 +13,7 @@ from PySide6.QtWidgets import (
 
 from ui.login_dialog import LoginDialog
 from ui.session_tab import SessionTab
-
-def get_ui_asset(filename: str) -> str:
-	if hasattr(sys, '_MEIPASS'):
-		base_path = Path(sys._MEIPASS)
-	else:
-		# Attenzione: se questa funzione è dentro un file in ui/, usa .parent.parent
-		base_path = Path(__file__).resolve().parent.parent
-	return str(base_path / "ui" / filename)
+from ui.utils import TangoColor, TangoIcon
 
 #-------------------------------------------------------------------------------------------------------------------------------------------
 #--- GUI
@@ -30,11 +23,7 @@ class MainWindow(QMainWindow):
 		super().__init__()
 		self.setWindowTitle("Py6530 - NonStop 6530 Terminal")
 		self.resize(1200, 800)
-		self.setStyleSheet(
-			"QMenuBar, QMenu { font-size: 16px; }"
-			"QToolTip { background-color: #2e3436; color: #eeeeec; padding: 2px 4px; font-size: 16px; }"
-		)
-		self.icon = QIcon(get_ui_asset("logo.svg"))
+		self.icon = QIcon(TangoIcon.get("logo", QStyle.SP_DesktopIcon, self.style()))
 		#app_icon = QIcon()
 		#for size in (16, 24, 32, 48, 64, 128, 256):
 		#	app_icon.addPixmap(self.icon.pixmap(size, size))
@@ -65,23 +54,58 @@ class MainWindow(QMainWindow):
 		row_normal = QHBoxLayout()
 		row_normal.setSpacing(4)
 
-		sfkey_style = (
-			"QPushButton { background-color: #555753; color: #fcaf3e; border: 1px solid #4A4E54; "
-			"padding: 3px 6px; min-width: 48px; font-family: Consolas, monospace; "
-			"font-size: 16px; font-weight: bold; border-radius: 3px; }"
-			"QPushButton:hover { background-color: #888a85; border-color: #78808A; color: #fce94f; }"
-			"QPushButton:pressed { background-color: #babdb6; }"
-			"QPushButton:disabled { background-color: #2e3436; color: #555753; border-color: #2e3436; }"
-		)
+		sfkey_style = (f"""
+			QPushButton {{
+				background-color: {TangoColor.SLATE_MEDIUM.hex};
+				color: {TangoColor.ORANGE_LIGHT.hex};
+				font-size: 12pt;
+				font-weight: bold;
+				border: 1px solid {TangoColor.SLATE_MEDIUM.hex};
+				border-radius: 4px; 
+				min-width: 48px;
+				padding: 2px 4px;
+			}}
+			QPushButton:hover {{
+				background-color: {TangoColor.SLATE_LIGHT.hex};
+				color: {TangoColor.BUTTER_LIGHT.hex};
+				border-color: {TangoColor.SLATE_MEDIUM.hex};
+			}}
+			QPushButton:pressed {{
+				background-color: {TangoColor.ALUMINIUM_DARK.hex};
+			}}
+			QPushButton:disabled {{
+				background-color: {TangoColor.SLATE_DARK.hex};
+				color: {TangoColor.SLATE_MEDIUM.hex};
+				border-color: {TangoColor.SLATE_DARK.hex};
+			}}
+		""")
 
-		fkey_style = (
-			"QPushButton { background-color: #555753; color: #d3d7cf; border: 1px solid #4A4E54; "
-			"padding: 3px 6px; min-width: 48px; font-family: Consolas, monospace; "
-			"font-size: 16px; font-weight: bold; border-radius: 3px; }"
-			"QPushButton:hover { background-color: #888a85; border-color: #78808A; color: #eeeeec; }"
-			"QPushButton:pressed { background-color: #babdb6; }"
-			"QPushButton:disabled { background-color: #2e3436; color: #555753; border-color: #2e3436; }"
-		)
+		fkey_style = (f"""
+			QPushButton {{
+				background-color: {TangoColor.SLATE_MEDIUM.hex};
+				color: #d3d7cf;
+				font-size: 12pt;
+				font-weight: bold;
+				border: 1px solid {TangoColor.SLATE_MEDIUM.hex};
+				border-radius: 4px;
+				min-width: 48px;
+				padding: 2px 4px;
+			}}
+			QPushButton:hover {{
+				background-color: {TangoColor.SLATE_LIGHT.hex};
+				color: {TangoColor.ALUMINIUM_LIGHT.hex};
+				color: {TangoColor.ALUMINIUM_LIGHT.hex};
+				border-color: {TangoColor.SLATE_MEDIUM.hex};
+			}}
+			QPushButton:pressed {{
+				background-color: {TangoColor.ALUMINIUM_DARK.hex};
+			}}
+			QPushButton:disabled {{
+				background-color: {TangoColor.SLATE_DARK.hex};
+				color: {TangoColor.SLATE_MEDIUM.hex};
+				border-color: {TangoColor.SLATE_DARK.hex};
+			}}
+		""")
 
 		self.fkey_buttons = {}  # aid (0x40..0x4F, 0x60..0x6F) -> QPushButton
 
@@ -134,10 +158,15 @@ class MainWindow(QMainWindow):
 		self.tabs.setMovable(True)
 		self.tabs.tabCloseRequested.connect(self.close_tab)
 		self.tabs.currentChanged.connect(self._on_tab_changed)
-		self.tabs.setStyleSheet(
-			"QTabBar::tab { font-size: 16px; }"
-			"QTabBar::tab:selected { background-color: #555753; color: #eeeeec; }"
-		)
+		self.tabs.setStyleSheet(f"""
+			QTabBar::tab {{
+				font-size: 12pt;
+			}}
+			QTabBar::tab:selected {{
+				background-color: {TangoColor.SLATE_MEDIUM.hex};
+				color: {TangoColor.ALUMINIUM_LIGHT.hex};
+			}}
+		""")
 		
 		#main_layout.addWidget(self.tabs)
 		
@@ -145,7 +174,10 @@ class MainWindow(QMainWindow):
 		self.central_stack = QStackedWidget()
 
 		empty_page = QWidget()
-		empty_page.setStyleSheet("background-color: #2e3436; border-radius: 4px;")
+		empty_page.setStyleSheet(f"""
+			background-color: {TangoColor.SLATE_DARK.hex};
+			border-radius: 4px;
+		""")
 		empty_layout = QVBoxLayout(empty_page)
 		empty_layout.setAlignment(Qt.AlignCenter)
 
@@ -171,55 +203,49 @@ class MainWindow(QMainWindow):
 		if hasattr(self, "central_stack"):
 			self.central_stack.setCurrentIndex(1 if self.tabs.count() > 0 else 0)
 
-	def _get_icon(self, theme_name: str, fallback_sp: QStyle.StandardPixmap) -> QIcon:
-		icon = QIcon.fromTheme(theme_name)
-		if icon.isNull():
-			icon = self.style().standardIcon(fallback_sp)
-		return icon
-
 	def _setup_menubar(self):
 		menubar = self.menuBar()
 
 		file_menu = menubar.addMenu("&File")
 		
-		self.act_new = QAction(self._get_icon("document-new", QStyle.SP_FileIcon), "&New", self)
+		self.act_new = QAction(TangoIcon.get("Tango/document-new", QStyle.SP_FileIcon, self.style()), "&New", self)
 		self.act_new.setToolTip("New Session")
 		self.act_new.triggered.connect(self.open_connect_dialog)
 		file_menu.addAction(self.act_new)
 		
-		self.act_open = QAction(self._get_icon("document-open", QStyle.SP_DirOpenIcon), "&Open...", self)
+		self.act_open = QAction(TangoIcon.get("Tango/document-open", QStyle.SP_DirOpenIcon, self.style()), "&Open...", self)
 		self.act_open.setToolTip("Open Session from saved profiles")
 		self.act_open.triggered.connect(self.open_session_file)
 		file_menu.addAction(self.act_open)
 		
 		file_menu.addSeparator()
 		
-		self.act_save = QAction(self._get_icon("document-save", QStyle.SP_DialogSaveButton), "&Save", self)
+		self.act_save = QAction(TangoIcon.get("Tango/document-save", QStyle.SP_DialogSaveButton, self.style()), "&Save", self)
 		self.act_save.setToolTip("Save Session into profile")
 		self.act_save.triggered.connect(self.save_session_file)
 		file_menu.addAction(self.act_save)
 		
-		self.act_save_as = QAction(self._get_icon("document-save-as", QStyle.SP_DriveHDIcon), "Save &As...", self)
+		self.act_save_as = QAction(TangoIcon.get("Tango/document-save-as", QStyle.SP_DriveHDIcon, self.style()), "Save &As...", self)
 		self.act_save_as.setToolTip("Save Session into new profile")
 		self.act_save_as.triggered.connect(self.save_session_file_as)
 		file_menu.addAction(self.act_save_as)
 		
 		file_menu.addSeparator()
 		
-		self.act_exit = QAction(self._get_icon("application-exit", QStyle.SP_DialogCloseButton), "E&xit", self)
+		self.act_exit = QAction(TangoIcon.get("Tango/exit", QStyle.SP_DialogCloseButton, self.style()), "E&xit", self)
 		self.act_exit.setToolTip("Exit from application")
 		self.act_exit.triggered.connect(self.close)
 		file_menu.addAction(self.act_exit)
 
 		edit_menu = menubar.addMenu("&Edit")
 		
-		self.act_copy = QAction(self._get_icon("edit-copy", QStyle.SP_FileDialogDetailedView), "&Copy", self)
+		self.act_copy = QAction(TangoIcon.get("Tango/edit-copy", QStyle.SP_FileDialogDetailedView, self.style()), "&Copy", self)
 		self.act_copy.setShortcut("Ctrl+C")
 		self.act_copy.setToolTip("Copy selection from terminal (Ctrl+C)")
 		self.act_copy.triggered.connect(self.copy_terminal_selection)
 		edit_menu.addAction(self.act_copy)
 		
-		self.act_paste = QAction(self._get_icon("edit-paste", QStyle.SP_FileDialogContentsView), "&Paste", self)
+		self.act_paste = QAction(TangoIcon.get("Tango/edit-paste", QStyle.SP_FileDialogContentsView, self.style()), "&Paste", self)
 		self.act_paste.setShortcut("Ctrl+V")
 		self.act_paste.setToolTip("Paste into terminal (Ctrl+V)")
 		self.act_paste.triggered.connect(self.paste_to_terminal)
@@ -227,19 +253,19 @@ class MainWindow(QMainWindow):
 		
 		edit_menu.addSeparator()
 		
-		self.act_clear = QAction(self._get_icon("window-new", QStyle.SP_DialogResetButton), "C&lear Screen", self)
+		self.act_clear = QAction(TangoIcon.get("Tango/window-new", QStyle.SP_DialogResetButton, self.style()), "C&lear Screen", self)
 		self.act_clear.setToolTip("Clear screen and buffer")
 		self.act_clear.triggered.connect(self.clear_terminal_screen)
 		edit_menu.addAction(self.act_clear)
 		
-		self.act_break = QAction(self._get_icon("process-stop", QStyle.SP_BrowserStop), "Send &Break", self)
+		self.act_break = QAction(TangoIcon.get("Tango/process-stop", QStyle.SP_BrowserStop), "Send &Break", self)
 		self.act_break.setToolTip("Send Break")
 		self.act_break.triggered.connect(self.send_terminal_break)
 		edit_menu.addAction(self.act_break)
 		
 		view_menu = menubar.addMenu("&View")
 
-		self.act_scale_fit = QAction(self._get_icon("view-fullscreen", QStyle.SP_TitleBarMaxButton), "&Scale To Fit", self)
+		self.act_scale_fit = QAction(TangoIcon.get("Tango/view-fullscreen", QStyle.SP_TitleBarMaxButton, self.style()), "&Scale To Fit", self)
 		self.act_scale_fit.setCheckable(True)
 		self.act_scale_fit.setChecked(True)
 		self.act_scale_fit.setToolTip("Scale To Fit")
@@ -248,7 +274,7 @@ class MainWindow(QMainWindow):
 
 		help_menu = menubar.addMenu("&Help")
 		
-		self.act_about = QAction(self._get_icon("help-about", QStyle.SP_MessageBoxInformation), "&About...", self)
+		self.act_about = QAction(TangoIcon.get("Tango/help-about", QStyle.SP_MessageBoxInformation, self.style()), "&About...", self)
 		self.act_about.setToolTip("Informazioni sull'applicazione")
 		self.act_about.triggered.connect(self._show_about_dialog)
 		help_menu.addAction(self.act_about)
@@ -327,7 +353,7 @@ class MainWindow(QMainWindow):
 		dlg = QDialog()
 		dlg.setWindowTitle("About Py6530")
 		dlg.setWindowModality(Qt.ApplicationModal)
-		dlg.setFixedSize(800, 360)
+		dlg.setFixedSize(800, 400)
 
 		main_layout = QHBoxLayout(dlg)
 		main_layout.setContentsMargins(18, 18, 18, 18)

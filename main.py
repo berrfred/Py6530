@@ -5,6 +5,7 @@ import sys
 from PySide6.QtWidgets import QApplication
 
 from ui.main_window import MainWindow
+from ui.utils import TangoColor
 
 # Temporary fault handler to understand where application gets frozen
 #import faulthandler
@@ -29,7 +30,22 @@ _patch_qasync_for_py315()
 
 if __name__ == "__main__":
 	app = QApplication(sys.argv)
+	
+	# Force consistent style on all platforms
 	app.setStyle("Fusion")
+	app.setStyleSheet(f"""
+		QMenuBar, QMenu {{
+			font-size: 11pt;
+		}}
+		QToolTip {{
+			background-color: {TangoColor.SLATE_LIGHT.hex};
+			color: {TangoColor.ALUMINIUM_LIGHT.hex};
+			font-size: 11pt;
+			border: 1px solid {TangoColor.ALUMINIUM_MEDIUM.hex};
+			border-radius: 4px;
+			padding: 2px 4px;
+		}}
+	""")
 
 	loop = qasync.QEventLoop(app)
 	asyncio.set_event_loop(loop)

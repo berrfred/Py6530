@@ -1,8 +1,9 @@
 # File compilati e temporanei di Python / PyInstaller
 __pycache__/
-*.py[cod]
 build/
 dist/
+profiles/
+*.py[cod]
 *.tar.gz
 *.zip
 

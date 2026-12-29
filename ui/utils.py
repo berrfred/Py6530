@@ -1,5 +1,9 @@
 from enum import Enum
-from PySide6.QtGui import QColor
+from pathlib import Path
+import sys
+
+from PySide6.QtGui import QColor, QIcon
+from PySide6.QtWidgets import QStyle
 
 class TangoColor(Enum):
 	# --- PALETTE UFFICIALE TANGO (27 colori) ---
@@ -40,14 +44,14 @@ class TangoColor(Enum):
 	SCARLET_RED_DARK = "#a40000"
 
 	# Aluminium Light (Grigi chiari / Bianchi)
-	ALUMINIUM_1_LIGHT = "#eeeeec"
-	ALUMINIUM_1_MEDIUM = "#d3d7cf"
-	ALUMINIUM_1_DARK = "#babdb6"
+	ALUMINIUM_LIGHT = "#eeeeec"
+	ALUMINIUM_MEDIUM = "#d3d7cf"
+	ALUMINIUM_DARK = "#babdb6"
 
 	# Aluminium Dark (Grigi scuri / Neri)
-	ALUMINIUM_2_LIGHT = "#888a85"
-	ALUMINIUM_2_MEDIUM = "#555753"
-	ALUMINIUM_2_DARK = "#2e3436"
+	SLATE_LIGHT = "#888a85"
+	SLATE_MEDIUM = "#555753"
+	SLATE_DARK = "#2e3436"
 
 	# --- ESTENSIONE WIKIMEDIA / GRAPHIC LAB (6 colori) ---
 
@@ -76,3 +80,33 @@ class TangoColor(Enum):
 		color = QColor(self.value)
 		color.setAlpha(alpha)
 		return color
+
+class TangoIcon:
+	"""Loads bundled Tango/Tango2 icons from ui/icons/ across all platforms."""
+
+	@staticmethod
+	def _icons_dir() -> Path:
+		if hasattr(sys, "_MEIPASS"):
+			return Path(sys._MEIPASS) / "ui" / "icons"
+		return Path(__file__).resolve().parent / "icons"
+
+	@classmethod
+	def get(
+		cls,
+		name: str,
+		fallback_sp: QStyle.StandardPixmap | None = None,
+		style: QStyle | None = None,
+	) -> QIcon:
+		icons_dir = cls._icons_dir()
+
+		# 1. Check bundled SVG or PNG in ui/icons/
+		for ext in (".svg", ".png"):
+			icon_path = icons_dir / f"{name}{ext}"
+			if icon_path.exists():
+				return QIcon(str(icon_path))
+
+		# 2. Fallback to system theme (Linux) or Qt standard icon
+		icon = QIcon.fromTheme(name)
+		if icon.isNull() and fallback_sp is not None and style is not None:
+			return style.standardIcon(fallback_sp)
+		return icon

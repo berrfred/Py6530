@@ -11,6 +11,8 @@ from PySide6.QtWidgets import (
 	QStyle
 )
 
+from ui.utils import TangoIcon
+
 #-------------------------------------------------------------------------------------------------------------------------------------------
 #--- GUI Login Dialog
 #-------------------------------------------------------------------------------------------------------------------------------------------
@@ -40,6 +42,7 @@ class LoginDialog(QDialog):
 		self.key_input = QLineEdit()
 		self.key_input.setPlaceholderText("Path for private key")
 		btn_browse = QPushButton("Select Private Key...")
+		btn_browse.setIcon(TangoIcon.get("Tango/unlock", QStyle.SP_FileDialogContentsView, self.style()))
 		btn_browse.clicked.connect(self._browse_key)
 		key_layout.addWidget(self.key_input)
 		key_layout.addWidget(btn_browse)
@@ -47,7 +50,7 @@ class LoginDialog(QDialog):
 		# Campo Passphrase per chiave privata protetta
 		self.passphrase_input = QLineEdit()
 		self.passphrase_input.setEchoMode(QLineEdit.Password)
-		self.passphrase_input.setPlaceholderText("Passphrase fir protected private key")
+		self.passphrase_input.setPlaceholderText("Passphrase for protected private key")
 
 		self.dump_checkbox = QCheckBox("Save raw HEX for 6530 protocol debugging")
 
@@ -61,19 +64,17 @@ class LoginDialog(QDialog):
 
 		layout.addLayout(form)
 		
-		stile = QApplication.style() # Recupera lo stile grafico dell'applicazione
-		
 		# Pulsanti Connect e Cancel in basso a destra
 		btn_layout = QHBoxLayout()
 		btn_layout.addStretch()
 
 		btn_cancel = QPushButton("Cancel")
-		btn_cancel.setIcon(stile.standardIcon(QStyle.SP_DialogCancelButton))
+		btn_cancel.setIcon(TangoIcon.get("Tango/network-disconnect", QStyle.SP_DialogCancelButton, self.style()))
 		btn_cancel.clicked.connect(self.reject)
 		
 		btn_connect = QPushButton("Connect")
 		btn_connect.setDefault(True)
-		btn_connect.setIcon(stile.standardIcon(QStyle.SP_DialogApplyButton))
+		btn_connect.setIcon(TangoIcon.get("Tango/network-connect", QStyle.SP_DialogApplyButton, self.style()))
 		btn_connect.clicked.connect(self.accept)
 
 		btn_layout.addWidget(btn_cancel)

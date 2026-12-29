@@ -2,9 +2,9 @@ import time
 
 from PySide6.QtCore import (Qt, QPoint, QTimer)
 from PySide6.QtWidgets import (QApplication, QHBoxLayout, QLabel, QListWidget, QScrollBar, QVBoxLayout, QWidget)
-from PySide6.QtGui import (QColor, QFont, QFontMetrics, QFontMetricsF, QPainter)
+from PySide6.QtGui import (QColor, QFont, QFontDatabase, QFontMetrics, QFontMetricsF, QPainter)
 
-from ui.tango_colors import TangoColor
+from ui.utils import TangoColor
 
 #-------------------------------------------------------------------------------------------------------------------------------------------
 #--- Common formatting (colors, fonts, keys, ecc.)
@@ -24,22 +24,22 @@ FKEY_INDEX_MAP = {
 class TerminalCanvas(QWidget):
 	
 	COLOR_ALERT_FG = TangoColor.SCARLET_RED_LIGHT.qcolor
-	COLOR_DEFAULT_BG = TangoColor.ALUMINIUM_2_DARK.qcolor
+	COLOR_DEFAULT_BG = TangoColor.SLATE_DARK.qcolor
 	COLOR_DEFAULT_FG = TangoColor.CHAMELEON_LIGHT.qcolor
-	COLOR_DEFAULT_CS = TangoColor.ALUMINIUM_1_LIGHT.qcolor
+	COLOR_DEFAULT_CS = TangoColor.ALUMINIUM_LIGHT.qcolor
 	COLOR_DEFAULT_SEL_BG = TangoColor.BUTTER_MEDIUM.qcolor
-	COLOR_DEFAULT_SEL_FG = TangoColor.ALUMINIUM_2_DARK.qcolor
-	COLOR_DIM_BAR_BG = TangoColor.ALUMINIUM_2_MEDIUM.qcolor
+	COLOR_DEFAULT_SEL_FG = TangoColor.SLATE_DARK.qcolor
+	COLOR_DIM_BAR_BG = TangoColor.SLATE_MEDIUM.qcolor
 	COLOR_DIM_BAR_FG = TangoColor.CHAMELEON_DARK.qcolor
 	COLOR_PROTECTED_FG = TangoColor.CHAMELEON_LIGHT.qcolor
 	COLOR_PROTECTED_DIM_UL_FG = TangoColor.SKY_BLUE_MEDIUM.qcolor
 	COLOR_PROTECTED_CS = TangoColor.CHOCOLATE_LIGHT.qcolor
 	COLOR_REV_HEADER_BG = TangoColor.SKY_BLUE_MEDIUM.qcolor
-	COLOR_REV_HEADER_FG = TangoColor.ALUMINIUM_2_DARK.qcolor
-	COLOR_RECALL_BG = TangoColor.ALUMINIUM_1_LIGHT.qcolor
-	COLOR_RECALL_FG = TangoColor.ALUMINIUM_2_DARK.qcolor
+	COLOR_REV_HEADER_FG = TangoColor.SLATE_DARK.qcolor
+	COLOR_RECALL_BG = TangoColor.ALUMINIUM_LIGHT.qcolor
+	COLOR_RECALL_FG = TangoColor.SLATE_DARK.qcolor
 	COLOR_RECALL_SEL_BG = TangoColor.SKY_BLUE_MEDIUM.qcolor
-	COLOR_RECALL_SEL_FG = TangoColor.ALUMINIUM_1_LIGHT.qcolor
+	COLOR_RECALL_SEL_FG = TangoColor.ALUMINIUM_LIGHT.qcolor
 
 	"""Area grafica che disegna la griglia 6530 + lo storico (scrollback)."""
 	def __init__(self, engine, send_callback, special_key_callback, parent_view):
@@ -53,15 +53,11 @@ class TerminalCanvas(QWidget):
 		self.setAttribute(Qt.WA_OpaquePaintEvent)
 		self.setCursor(Qt.IBeamCursor)
 
-		self.font = QFont("Consolas", 13)
-		if not self.font.exactMatch():
-			self.font = QFont("Monospace", 13)
-		self.font.setStyleHint(QFont.Monospace)
-
-		self.fm = QFontMetrics(self.font)
-		self.char_w = self.fm.horizontalAdvance('M')
-		self.char_h = self.fm.height()
-		self.ascent = self.fm.ascent()
+		self.font = self.get_terminal_font(12)
+		self.fm = QFontMetricsF(self.font)
+		self.char_w = max(1, int(round(self.fm.horizontalAdvance('M'))))
+		self.char_h = max(1, int(round(self.fm.height())))
+		self.ascent = int(round(self.fm.ascent()))
 
 		self.visible_rows = 24
 		self.cursor_visible = True
@@ -84,6 +80,27 @@ class TerminalCanvas(QWidget):
 		self.cursor_visible = not self.cursor_visible
 		self.update()
 
+	def get_terminal_font(self, point_size: int = 12) -> QFont:
+		font = QFontDatabase.systemFont(QFontDatabase.FixedFont)
+		font.setFamilies([
+			"Consolas",         # Windows default modern monospace
+			"Menlo",            # macOS classic terminal font
+			"SF Mono",          # macOS modern monospace
+			"DejaVu Sans Mono", # Linux standard (crisp box-drawing & blocks)
+			"Liberation Mono",  # Linux fallback
+			"Monospace",        # Generic X11/Fontconfig fallback
+		])
+		font.setPointSize(point_size)
+		font.setStyleHint(QFont.Monospace)
+		font.setFixedPitch(True)
+		return font
+
+		self.font = self.get_terminal_font(12)
+		self.fm = QFontMetricsF(self.font)
+		self.char_w = max(1, int(round(self.fm.horizontalAdvance('M'))))
+		self.char_h = max(1, int(round(self.fm.height())))
+		self.ascent = int(round(self.fm.ascent()))
+
 	def _recalc_font_to_fit(self):
 		"""Se scale_to_fit è attivo, adatta il font in virgola mobile affinché 80x24 riempia la finestra; altrimenti usa 13pt."""
 		w = self.width()
@@ -94,13 +111,14 @@ class TerminalCanvas(QWidget):
 		if self.scale_to_fit:
 			low, high = 8.0, 36.0
 			best_pt = low
+			test_font = QFont(self.font)  # Preserves families(), FixedPitch, and StyleHint
 			for _ in range(18):
 				mid = (low + high) / 2.0
-				test_font = QFont(self.font.family())
 				test_font.setPointSizeF(mid)
-				test_font.setStyleHint(QFont.Monospace)
 				fm = QFontMetricsF(test_font)
-				if fm.horizontalAdvance('M') * self.engine.cols <= w and fm.height() * self.engine.rows <= h:
+				cell_w = max(1, int(round(fm.horizontalAdvance('M'))))
+				cell_h = max(1, int(round(fm.height())))
+				if cell_w * self.engine.cols <= w and cell_h * self.engine.rows <= h:
 					best_pt = mid
 					low = mid
 				else:
@@ -666,12 +684,21 @@ class TerminalWidget(QWidget):
 		self.history_popup.setFocusPolicy(Qt.NoFocus)
 		self.history_popup.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
 		self.history_popup.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-		self.history_popup.setStyleSheet(
-			"QListWidget { background-color: #eeeeec; color: #2e3436; border: 1px solid #4A5568; "
-			"font-family: Consolas, Monospace; font-size: 13px; padding: 2px; }"
-			"QListWidget::item { padding: 2px 6px; }"
-			"QListWidget::item:selected { background-color: #3465a4; color: #eeeeec; }"
-		)
+		self.history_popup.setStyleSheet(f"""
+			QListWidget {{
+				background-color: {TangoColor.ALUMINIUM_LIGHT.hex};
+				color: {TangoColor.SLATE_DARK.hex};
+				border: 1px solid {TangoColor.SLATE_MEDIUM.hex};
+				padding: 2px;
+			}}
+			QListWidget::item {{
+				padding: 2px 6px;
+			}}
+			QListWidget::item:selected {{
+				background-color: {TangoColor.SKY_BLUE_MEDIUM.hex};
+				color: #eeeeec;
+			}}
+		""")
 		self.history_popup.hide()
 		self.on_history_item_chosen = None
 		self.history_popup.itemClicked.connect(self._on_history_popup_clicked)
@@ -686,8 +713,6 @@ class TerminalWidget(QWidget):
 		self.lbl_mode = QLabel("MODE: CONV")
 		self.lbl_pos = QLabel("ROW: 01  COL: 01")
 		self.lbl_size = QLabel("80x24")
-		#for lbl in (self.lbl_mode, self.lbl_pos, self.lbl_size):
-		#	lbl.setStyleSheet("color: #00CC55; font-family: Consolas, monospace; font-size: 14px;")
 		
 		status_bar.addWidget(self.lbl_mode)
 		status_bar.addStretch()
@@ -696,7 +721,6 @@ class TerminalWidget(QWidget):
 		status_bar.addWidget(self.lbl_pos)
 		
 		status_container = QWidget()
-		#status_container.setStyleSheet("background-color: #161B22; border-top: 1px solid #30363D;")
 		status_container.setLayout(status_bar)
 		
 		layout.addWidget(status_container)
