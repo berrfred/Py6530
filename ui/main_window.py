@@ -56,54 +56,53 @@ class MainWindow(QMainWindow):
 
 		sfkey_style = (f"""
 			QPushButton {{
-				background-color: {TangoColor.SLATE_MEDIUM.hex};
-				color: {TangoColor.ORANGE_LIGHT.hex};
-				font-size: 12pt;
+				background-color: {TangoColor.ALUMINIUM_LIGHT.hex};
+				color: {TangoColor.SKY_BLUE_MEDIUM.hex};
+				font-size: 13pt;
 				font-weight: bold;
-				border: 1px solid {TangoColor.SLATE_MEDIUM.hex};
+				border: 1px solid {TangoColor.SLATE_LIGHT.hex};
 				border-radius: 4px; 
 				min-width: 48px;
 				padding: 2px 4px;
 			}}
 			QPushButton:hover {{
-				background-color: {TangoColor.SLATE_LIGHT.hex};
-				color: {TangoColor.BUTTER_LIGHT.hex};
+				background-color: {TangoColor.ALUMINIUM_MEDIUM.hex};
 				border-color: {TangoColor.SLATE_MEDIUM.hex};
 			}}
 			QPushButton:pressed {{
 				background-color: {TangoColor.ALUMINIUM_DARK.hex};
+				border-color: {TangoColor.SLATE_DARK.hex};
 			}}
 			QPushButton:disabled {{
-				background-color: {TangoColor.SLATE_DARK.hex};
-				color: {TangoColor.SLATE_MEDIUM.hex};
-				border-color: {TangoColor.SLATE_DARK.hex};
+				background-color: {TangoColor.ALUMINIUM_LIGHT.hex};
+				color: {TangoColor.SKY_BLUE_LIGHT.hex};
+				border-color: {TangoColor.ALUMINIUM_MEDIUM.hex};
 			}}
 		""")
 
 		fkey_style = (f"""
 			QPushButton {{
-				background-color: {TangoColor.SLATE_MEDIUM.hex};
-				color: #d3d7cf;
-				font-size: 12pt;
+				background-color: {TangoColor.ALUMINIUM_LIGHT.hex};
+				color: {TangoColor.SLATE_DARK.hex};
+				font-size: 13pt;
 				font-weight: bold;
-				border: 1px solid {TangoColor.SLATE_MEDIUM.hex};
+				border: 1px solid {TangoColor.SLATE_LIGHT.hex};
 				border-radius: 4px;
 				min-width: 48px;
 				padding: 2px 4px;
 			}}
 			QPushButton:hover {{
-				background-color: {TangoColor.SLATE_LIGHT.hex};
-				color: {TangoColor.ALUMINIUM_LIGHT.hex};
-				color: {TangoColor.ALUMINIUM_LIGHT.hex};
+				background-color: {TangoColor.ALUMINIUM_MEDIUM.hex};
 				border-color: {TangoColor.SLATE_MEDIUM.hex};
 			}}
 			QPushButton:pressed {{
 				background-color: {TangoColor.ALUMINIUM_DARK.hex};
+				border-color: {TangoColor.SLATE_DARK.hex};
 			}}
 			QPushButton:disabled {{
-				background-color: {TangoColor.SLATE_DARK.hex};
-				color: {TangoColor.SLATE_MEDIUM.hex};
-				border-color: {TangoColor.SLATE_DARK.hex};
+				background-color: {TangoColor.ALUMINIUM_LIGHT.hex};
+				color: {TangoColor.SLATE_LIGHT.hex};
+				border-color: {TangoColor.ALUMINIUM_MEDIUM.hex};
 			}}
 		""")
 
@@ -160,7 +159,7 @@ class MainWindow(QMainWindow):
 		self.tabs.currentChanged.connect(self._on_tab_changed)
 		self.tabs.setStyleSheet(f"""
 			QTabBar::tab {{
-				font-size: 12pt;
+				font-size: 13pt;
 			}}
 			QTabBar::tab:selected {{
 				background-color: {TangoColor.SLATE_MEDIUM.hex};
@@ -353,7 +352,7 @@ class MainWindow(QMainWindow):
 		dlg = QDialog()
 		dlg.setWindowTitle("About Py6530")
 		dlg.setWindowModality(Qt.ApplicationModal)
-		dlg.setFixedSize(800, 400)
+		dlg.setFixedSize(880, 400)
 
 		main_layout = QHBoxLayout(dlg)
 		main_layout.setContentsMargins(18, 18, 18, 18)
@@ -369,7 +368,7 @@ class MainWindow(QMainWindow):
 		# Testo informativo + bottone Close a destra
 		right_layout = QVBoxLayout()
 		info_label = QLabel(
-			"<h2>Py6530 - NonStop 6530 Terminal <i>[v1.0]</i></h2>"
+			"<h2>Py6530 - NonStop 6530 Terminal &nbsp;<i>v1.0</i></h2>"
 			"<p><b>TN6530-8</b> terminal emulator over SSH/Telnet for HPE NonStop systems.</p>"
 			"<p><b><i>Main functionalities:</b></i><br>"
 			"<span style='color:#4e9a06; font-weight:bold;'>&#10004;</span>&nbsp;&nbsp;"

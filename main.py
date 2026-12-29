@@ -34,13 +34,13 @@ if __name__ == "__main__":
 	# Force consistent style on all platforms
 	app.setStyle("Fusion")
 	app.setStyleSheet(f"""
-		QMenuBar, QMenu {{
-			font-size: 11pt;
+		QMenuBar, QMenu, DQialog, QLabel {{
+			font-size: 13pt;
 		}}
 		QToolTip {{
-			background-color: {TangoColor.SLATE_LIGHT.hex};
+			background-color: {TangoColor.SLATE_MEDIUM.hex};
 			color: {TangoColor.ALUMINIUM_LIGHT.hex};
-			font-size: 11pt;
+			font-size: 12pt;
 			border: 1px solid {TangoColor.ALUMINIUM_MEDIUM.hex};
 			border-radius: 4px;
 			padding: 2px 4px;

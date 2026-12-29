@@ -95,12 +95,6 @@ class SessionTab(QWidget):
 		
 		prev_mode = self.engine.mode
 		self.engine.feed(text)
-
-		#if self.engine.mode == "BLOCK":
-		#	if not self.engine.protect_mode and self._active_fkey_map is not EDIT_FKEY_MAP:
-		#		self._apply_fkey_context(EDIT_FKEY_MAP)
-		#elif prev_mode == "BLOCK" and self.engine.mode == "CONV":
-		#	self._apply_fkey_context(None)
 		
 		self._prompt_abs_r = len(self.engine.scrollback) + self.engine.cursor_r
 		self._prompt_c = self.engine.cursor_c
