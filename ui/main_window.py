@@ -75,7 +75,7 @@ class MainWindow(QMainWindow):
 			}}
 			QPushButton:disabled {{
 				background-color: {TangoColor.ALUMINIUM_LIGHT.hex};
-				color: {TangoColor.SKY_BLUE_LIGHT.hex};
+				color: {TangoColor.SKY_BLUE_MEDIUM.rgba(64)};
 				border-color: {TangoColor.ALUMINIUM_MEDIUM.hex};
 			}}
 		""")
@@ -101,7 +101,7 @@ class MainWindow(QMainWindow):
 			}}
 			QPushButton:disabled {{
 				background-color: {TangoColor.ALUMINIUM_LIGHT.hex};
-				color: {TangoColor.SLATE_LIGHT.hex};
+				color: {TangoColor.SLATE_DARK.rgba(64)};
 				border-color: {TangoColor.ALUMINIUM_MEDIUM.hex};
 			}}
 		""")

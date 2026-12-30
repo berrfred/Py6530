@@ -1080,8 +1080,14 @@ class Engine6530:
 				f"\x01{chr(aid_code)}{page_byte}"
 				f"{chr(self.cursor_r + 0x20)}{chr(self.cursor_c + 0x20)}\x03\x00"
 			)
-			# In TEDIT, AID 0x56 (Return) invia immediatamente i campi modificati (DC1 r c testo EOT)
-			if aid_code == 0x56:
+			# Solo in TEDIT, AID 0x56 prepara i campi modificati da inviare dopo ESC - J
+			row0 = "".join(c.char for c in self.grid[0])
+			is_tedit = (
+				"(BOF)" in getattr(self, "status_line", "")
+				or "(EOF)" in getattr(self, "status_line", "")
+				or "Do you really want to exit?" in row0
+			)
+			if aid_code == 0x56 and is_tedit:
 				fields_out = []
 				for r in range(self.rows):
 					c = 0

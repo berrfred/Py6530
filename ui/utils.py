@@ -70,6 +70,11 @@ class TangoColor(Enum):
 		"""Restituisce la stringa esadecimale (utile per QSS)."""
 		return self.value
 
+	def rgba(self, alpha: int) -> str:
+		"""Restituisce 'rgba(r, g, b, a)' (alpha 0..255) pronto per setStyleSheet()."""
+		c = QColor(self.value)
+		return f"rgba({c.red()}, {c.green()}, {c.blue()}, {alpha})"
+
 	@property
 	def qcolor(self) -> QColor:
 		"""Restituisce un'istanza QColor pronta all'uso."""

@@ -36,9 +36,9 @@ EDIT_FKEY_MAP = {
     0x6F: "Exit",
 }
 SYSBUSY_FKEY_MAP = {
-    0x40: "Process",
-    0x41: "CPU",
-    0x6F: "Exit",
+    0x40: ("Proc", "Process"),
+    0x41: ("CPU", "CPU"),
+    0x6F: ("Exit", "Exit"),
 }
 TEDIT_FKEY_MAP = {
     0x40: ("Cmd", "Command line"),
@@ -73,7 +73,7 @@ TEDIT_FKEY_MAP = {
     0x6C: ("Btab", "Back tab"),
     0x6D: ("Redo", "Redo"),
     0x6E: ("Opts", "Options"),
-    0x6F: ("Exit", "Exit TEDIT"),
+    0x6F: ("Exit", "Exit"),
 }
 
 # Gestione inversa dei tasti per auto-update in base a quanto ricevuto da STN
