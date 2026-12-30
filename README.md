@@ -12,6 +12,7 @@ It should however support every feature of a 6530-terminal, in particular both c
 - SYSBUSY (sysbusy)
 - TEDIT (tedit)
 - VIEWPOINT (viewpt)
+- VIEWSYS (viewsys)
 
 ## Function Keys
 

@@ -333,11 +333,13 @@ class Engine6530:
 						self.grid[self.cursor_r][0].is_protected = False
 						self._has_gs_unprotected = True
 
-				# La cella delimitatore GS mantiene lo sfondo solo se Reverse (es. VIEWPT F12);
+				# La cella delimitatore GS mantiene lo sfondo solo se Reverse (es. VIEWPT);
 				# altrimenti è uno spazio scuro (es. Password / New Password in INS)
+				has_bg_attr = bool(self.current_video_attr & (self.VIDEO_ATTR_REVERSE | self.VIDEO_ATTR_DIM))
+				is_input_style = bool(self.current_video_attr & (self.VIDEO_ATTR_UNDERLINE | self.VIDEO_ATTR_INVISIBLE))
 				delim_attr = (
 					self.current_video_attr
-					if ((self.current_video_attr & self.VIDEO_ATTR_REVERSE) and not (self.current_video_attr & self.VIDEO_ATTR_UNDERLINE))
+					if (has_bg_attr and not is_input_style)
 					else 0
 				)
 				self.grid[self.cursor_r][self.cursor_c] = Cell(
@@ -554,12 +556,12 @@ class Engine6530:
 			self._has_fs_fields = False
 			self.pages.clear()
 			self.current_page = 1
-			was_protect = self.protect_mode
+			was_block = (self.mode == "BLOCK")
 			self.mode = "CONV"
 			self.protect_mode = False
 			self.current_protected = False
 			self.current_video_attr = 0
-			if was_protect:
+			if was_block:
 				self.grid = [[Cell() for _ in range(self.cols)] for _ in range(self.rows)]
 				self.cursor_r = 0
 				self.cursor_c = 0
@@ -708,6 +710,8 @@ class Engine6530:
 			self.protect_mode = False
 			self.current_protected = False
 			self.current_video_attr = 0
+			self.cursor_r = 0
+			self.cursor_c = 0
 		elif ch == 'O':
 			# ESC O (0x1B 0x4F): Insert Space (inserisce 1 spazio alla posizione del cursore slittando a destra)
 			self.insert_block_space(mark_modified=False)

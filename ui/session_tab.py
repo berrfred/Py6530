@@ -132,7 +132,10 @@ class SessionTab(QWidget):
 			if self._active_fkey_map is SYSBUSY_FKEY_MAP:
 				return
 			if not self.engine.protect_mode:
-				if self._active_fkey_map is not EDIT_FKEY_MAP:
+				row0 = "".join(c.char for c in self.engine.grid[0])
+				if "VIEWSYS" in row0:
+					self._apply_fkey_context(None)
+				elif self._active_fkey_map is not EDIT_FKEY_MAP:
 					self._apply_fkey_context(EDIT_FKEY_MAP)
 			else:
 				self._apply_fkey_context(None)

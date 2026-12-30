@@ -62,6 +62,8 @@ class TerminalCanvas(QWidget):
 		self.visible_rows = 24
 		self.cursor_visible = True
 		self.scale_to_fit = True
+		self.pad_x = 8
+		self.pad_y = 4
 		
 		# Stato selezione mouse (coordinate assolute nel buffer totale: riga, colonna)
 		self.sel_start = None
@@ -103,8 +105,8 @@ class TerminalCanvas(QWidget):
 
 	def _recalc_font_to_fit(self):
 		"""Se scale_to_fit è attivo, adatta il font in virgola mobile affinché 80x24 riempia la finestra; altrimenti usa 13pt."""
-		w = self.width()
-		h = self.height()
+		w = self.width() - (2 * self.pad_x)
+		h = self.height() - (2 * self.pad_y)
 		if w <= 50 or h <= 50:
 			return
 
@@ -137,21 +139,25 @@ class TerminalCanvas(QWidget):
 
 	@property
 	def visible_cols(self) -> int:
-		"""Numero di colonne di caratteri che entrano fisicamente nella larghezza del canvas."""
-		if self.scale_to_fit and self.char_w > 0 and self.width() > self.engine.cols * self.char_w:
+		"""Numero di colonne di caratteri che entrano fisicamente nella larghezza utile del canvas."""
+		avail_w = max(1, self.width() - 2 * self.pad_x)
+		if self.scale_to_fit and self.char_w > 0 and avail_w > self.engine.cols * self.char_w:
 			return self.engine.cols
-		return max(self.engine.cols, self.width() // max(1, self.char_w))
+		return max(self.engine.cols, avail_w // max(1, self.char_w))
 
 	def _pixel_to_cell(self, pos: QPoint):
 		"""Converte una coordinata pixel del canvas in (riga_assoluta, colonna)."""
-		x = float(pos.x())
+		x = max(0.0, float(pos.x()) - self.pad_x)
+		y = max(0.0, float(pos.y()) - self.pad_y)
+
 		if self.scale_to_fit and self.char_w > 0:
 			target_w = self.engine.cols * self.char_w
-			if self.width() > target_w:
-				x = x / (self.width() / target_w)
+			avail_w = max(1.0, float(self.width() - 2 * self.pad_x))
+			if avail_w > target_w:
+				x = x / (avail_w / target_w)
 
 		col = max(0, min(self.engine.cols - 1, int(x // max(1, self.char_w))))
-		vis_r = max(0, min(self.visible_rows - 1, int(pos.y() // max(1, self.char_h))))
+		vis_r = max(0, min(self.visible_rows - 1, int(y // max(1, self.char_h))))
 		abs_r = self.parent_view.scrollbar.value() + vis_r
 		total = self.engine.get_total_lines()
 		abs_r = max(0, min(max(0, total - 1), abs_r))
@@ -373,33 +379,44 @@ class TerminalCanvas(QWidget):
 		"""Restituisce (fg_color, bg_color) per la cella in base a selezione, modalità e attributi 6530."""
 		attr = cell.video_attr
 		eng = self.engine
-		
+
+		is_rev = bool(attr & eng.VIDEO_ATTR_REVERSE)
+		is_dim = bool(attr & eng.VIDEO_ATTR_DIM)
+		is_blink = bool(attr & eng.VIDEO_ATTR_BLINK)
+		is_ul = bool(attr & eng.VIDEO_ATTR_UNDERLINE)
+
+		# 1. Selezione mouse
 		if selected:
 			if attr & eng.VIDEO_ATTR_CMD_RECALL:
 				return self.COLOR_RECALL_SEL_FG, self.COLOR_RECALL_SEL_BG
-			else:
-				return self.COLOR_DEFAULT_SEL_FG, self.COLOR_DEFAULT_SEL_BG
+			return self.COLOR_DEFAULT_SEL_FG, self.COLOR_DEFAULT_SEL_BG
 
-		if attr & eng.VIDEO_ATTR_REVERSE:
-			if attr & eng.VIDEO_ATTR_UNDERLINE and not (attr & eng.VIDEO_ATTR_DIM):
-				# Campo editabile Reverse+Underline (es. Shortest Path in Pathway/INS): testo verde luminoso su sfondo scuro
+		# 2. Attributi REVERSE (0x04)
+		if is_rev:
+			if is_ul and not is_dim:
+				# Campo editabile Reverse+Underline (es. Pathway / INS): verde luminoso su sfondo scuro
 				return self.COLOR_DEFAULT_FG, None
-			if eng.protect_mode and not (attr & eng.VIDEO_ATTR_DIM) and not (attr & eng.VIDEO_ATTR_UNDERLINE):
-				# Reverse puro (0x24) senza underline in Protect Mode: evidenziazione critica in rosso su grigio
+			if is_blink:
+				# Reverse+Blink (0x06, es. "CPU DOWN" in VIEWSYS): rosso su sfondo grigio scuro
 				return self.COLOR_ALERT_FG, self.COLOR_DIM_BAR_BG
+			if eng.protect_mode and not is_dim and not is_ul:
+				# Reverse puro (0x04) in Protect Mode: evidenziazione critica in rosso su grigio
+				return self.COLOR_ALERT_FG, self.COLOR_DIM_BAR_BG
+			# Reverse standard / Reverse+Dim (0x05, barre blu intestazioni e grafici CPU)
 			return self.COLOR_REV_HEADER_FG, self.COLOR_REV_HEADER_BG
 
-		if attr & (eng.VIDEO_ATTR_DIM | eng.VIDEO_ATTR_BLINK):
-			if eng.protect_mode:
-				if attr & eng.VIDEO_ATTR_UNDERLINE:
-					if cell.is_protected:
-						return self.COLOR_PROTECTED_DIM_UL_FG, self.COLOR_DIM_BAR_BG
-					return self.COLOR_DEFAULT_FG, self.COLOR_DIM_BAR_BG
+		# 3. Attributi DIM (0x01) o BLINK (0x02) senza Reverse
+		if is_dim or is_blink:
+			if eng.protect_mode and is_ul:
+				fg = self.COLOR_PROTECTED_DIM_UL_FG if cell.is_protected else self.COLOR_DEFAULT_FG
+				return fg, self.COLOR_DIM_BAR_BG
 			return self.COLOR_DIM_BAR_FG, self.COLOR_DIM_BAR_BG
 
+		# 4. Striscia di editing riga / command recall
 		if attr & eng.VIDEO_ATTR_CMD_RECALL:
 			return self.COLOR_RECALL_FG, self.COLOR_RECALL_BG
 
+		# 5. Testo normale (protetto vs standard)
 		fg = self.COLOR_PROTECTED_FG if cell.is_protected else self.COLOR_DEFAULT_FG
 		return fg, None
 
@@ -407,12 +424,14 @@ class TerminalCanvas(QWidget):
 		painter = QPainter(self)
 		painter.setFont(self.font)
 		painter.fillRect(self.rect(), self.COLOR_DEFAULT_BG)
+		painter.translate(self.pad_x, self.pad_y)
 		
 		sx = 1.0
 		if self.scale_to_fit and self.char_w > 0:
 			target_w = self.engine.cols * self.char_w
-			if self.width() > target_w:
-				sx = self.width() / target_w
+			avail_w = max(1.0, float(self.width() - 2 * self.pad_x))
+			if avail_w > target_w:
+				sx = avail_w / target_w
 				painter.scale(sx, 1.0)
 
 		top_line = self.parent_view.scrollbar.value()
