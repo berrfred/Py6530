@@ -13,17 +13,67 @@ from ui.terminal_view import TerminalWidget
 
 # Gestione tasti con tooltip
 EDIT_FKEY_MAP = {
-    0x40: "Page Up", 0x41: "Page Down", 0x42: "Back 8 lines", 0x43: "Ahead 8 lines",
-    0x44: "Insert 1 line", 0x45: "Cut 1 line", 0x46: "Get line", 0x47: "Copy line",
-    0x48: "Break line", 0x49: "Join line",
-    0x60: "BOF", 0x61: "EOF", 0x62: "Back 1 line", 0x63: "Ahead 1 line",
-    0x64: "Insert page", 0x65: "Cut page", 0x66: "Get page", 0x67: "Copy page",
-    0x6B: "Insert col", 0x6F: "Exit",
+    0x40: "Page Up",
+    0x41: "Page Down",
+    0x42: "Back 8 lines",
+    0x43: "Ahead 8 lines",
+    0x44: "Insert 1 line",
+    0x45: "Cut 1 line",
+    0x46: "Get line",
+    0x47: "Copy line",
+    0x48: "Break line",
+    0x49: "Join line",
+    
+    0x60: "BOF",
+    0x61: "EOF",
+    0x62: "Back 1 line",
+    0x63: "Ahead 1 line",
+    0x64: "Insert page",
+    0x65: "Cut page",
+    0x66: "Get page",
+    0x67: "Copy page",
+    0x6B: "Insert col",
+    0x6F: "Exit",
 }
 SYSBUSY_FKEY_MAP = {
     0x40: "Process",
     0x41: "CPU",
     0x6F: "Exit",
+}
+TEDIT_FKEY_MAP = {
+    0x40: ("Cmd", "Command line"),
+    0x41: ("Eol", "End of line"),
+    0x42: ("Line", "Insert / Split line"),
+    0x43: ("Mark", "Mark block"),
+    0x44: ("Goto", "Go to line"),
+    0x45: ("Wnd", "Window"),
+    0x46: ("Regn", "Region"),
+    0x47: ("Def", "Define"),
+    0x48: ("Note", "Notebook"),
+    0x49: ("Retr", "Retrieve"),
+    0x4A: ("Fnxt", "Find next"),
+    0x4B: ("Sear", "Search"),
+    0x4C: ("Tab", "Tab"),
+    0x4D: ("Undo", "Undo"),
+    0x4E: ("Help", "Help"),
+    0x4F: ("Can", "Cancel"),
+
+    0x60: ("Open", "Open file"),
+    0x61: ("Alig", "Align"),
+    0x62: ("Copy", "Copy block"),
+    0x63: ("Move", "Move block"),
+    0x64: ("Ins", "Insert"),
+    0x65: ("Del", "Delete"),
+    0x66: ("Back", "Page back"),
+    0x67: ("Forw", "Page forward"),
+    0x68: ("Prve", "Previous"),
+    0x69: ("Lowc", "Lowercase"),
+    0x6A: ("Fprv", "Find previous"),
+    0x6B: ("Repl", "Replace"),
+    0x6C: ("Btab", "Back tab"),
+    0x6D: ("Redo", "Redo"),
+    0x6E: ("Opts", "Options"),
+    0x6F: ("Exit", "Exit TEDIT"),
 }
 
 # Gestione inversa dei tasti per auto-update in base a quanto ricevuto da STN
@@ -101,9 +151,16 @@ class SessionTab(QWidget):
 		self._sync_fkey_context()
 
 	def _on_status_line(self, status_text: str):
-		"""Rileva la legenda tasti funzione inviata da applicazioni come SYSBUSY via ESC o."""
-		if "F1 Process" in status_text and "F2 CPU" in status_text:
+		"""Aggiorna la riga di stato host (ESC o) e rileva il contesto tasti funzione (SYSBUSY / TEDIT)."""
+		clean_text = status_text.strip()
+		#if hasattr(self.terminal_view, "lbl_host_status"):
+		#	self.terminal_view.lbl_host_status.setText(clean_text)
+
+		if "F1 Process" in clean_text and "F2 CPU" in clean_text:
 			self._apply_fkey_context(SYSBUSY_FKEY_MAP)
+		elif any(marker in clean_text for marker in ("(BOF)", "(EOF)", "1)")):
+			if self._active_fkey_map is not TEDIT_FKEY_MAP:
+				self._apply_fkey_context(TEDIT_FKEY_MAP)
 
 	def _sync_fkey_context(self):
 		"""Aggiorna tooltip e abilitazione dei 32 tasti funzione in base al contenuto corrente dello schermo."""
@@ -131,10 +188,22 @@ class SessionTab(QWidget):
 		elif self.engine.mode == "BLOCK":
 			if self._active_fkey_map is SYSBUSY_FKEY_MAP:
 				return
-			if not self.engine.protect_mode:
-				row0 = "".join(c.char for c in self.engine.grid[0])
+			row0 = "".join(c.char for c in self.engine.grid[0])
+			status = getattr(self.engine, "status_line", "")
+			is_tedit = (
+				"(BOF)" in status
+				or "(EOF)" in status
+				or "Do you really want to exit?" in row0
+				or (self._active_fkey_map is TEDIT_FKEY_MAP and self.engine.protect_mode)
+			)
+
+			if is_tedit:
+				if self._active_fkey_map is not TEDIT_FKEY_MAP:
+					self._apply_fkey_context(TEDIT_FKEY_MAP)
+			elif not self.engine.protect_mode:
 				if "VIEWSYS" in row0:
-					self._apply_fkey_context(None)
+					if self._active_fkey_map is not None:
+						self._apply_fkey_context(None)
 				elif self._active_fkey_map is not EDIT_FKEY_MAP:
 					self._apply_fkey_context(EDIT_FKEY_MAP)
 			else:

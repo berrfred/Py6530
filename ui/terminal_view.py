@@ -659,7 +659,12 @@ class TerminalCanvas(QWidget):
 		# 3. Invio / Backspace / Escape / Ctrl+Y / Caratteri standard
 		if key in (Qt.Key_Return, Qt.Key_Enter):
 			self.clear_selection()
-			self.send_callback('\r')
+			row0 = "".join(c.char for c in self.engine.grid[0])
+			is_tedit = ("Do you really want to exit?" in row0)
+			if self.engine.mode == "BLOCK" and self.engine.protect_mode and is_tedit:
+				self.special_key_callback("AID", 0x56)
+			else:
+				self.send_callback('\r')
 		elif key == Qt.Key_Backspace:
 			self.clear_selection()
 			self.send_callback('\b')
@@ -730,11 +735,13 @@ class TerminalWidget(QWidget):
 		status_bar = QHBoxLayout()
 		status_bar.setContentsMargins(8, 2, 8, 2)
 		self.lbl_mode = QLabel("MODE: CONV")
+		self.lbl_host_status = QLabel("")
+		self.lbl_host_status.setAlignment(Qt.AlignCenter)
 		self.lbl_pos = QLabel("ROW: 01  COL: 01")
 		self.lbl_size = QLabel("80x24")
 		
 		status_bar.addWidget(self.lbl_mode)
-		status_bar.addStretch()
+		status_bar.addWidget(self.lbl_host_status, 1)  # Occupa lo spazio centrale
 		status_bar.addWidget(self.lbl_size)
 		status_bar.addSpacing(20)
 		status_bar.addWidget(self.lbl_pos)
@@ -840,6 +847,7 @@ class TerminalWidget(QWidget):
 	def _update_status_labels(self):
 		prot_tag = " [PROT]" if (self.engine.mode == "BLOCK" and self.engine.protect_mode) else ""
 		self.lbl_mode.setText(f"MODE: {self.engine.mode}{prot_tag}")
+		self.lbl_host_status.setText(getattr(self.engine, "status_line", ""))
 		is_fixed_zero = (
 			self.engine.mode == "BLOCK"
 			and self.engine.protect_mode

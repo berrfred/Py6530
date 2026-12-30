@@ -305,23 +305,35 @@ class MainWindow(QMainWindow):
 		toolbar.addAction(self.act_break)
 
 	def update_fkey_context(self, context_map: dict | None):
-		"""Aggiorna tooltip e stato abilitato/disabilitato dei 32 tasti funzione in base al programma attivo."""
+		"""Aggiorna etichetta, tooltip e stato abilitato/disabilitato dei 32 tasti funzione."""
 		for aid, btn in self.fkey_buttons.items():
 			if aid >= 0x60:
 				idx = aid - 0x60
 				base_lbl = f"Ctrl+Shift+F{idx - 9}" if 12 <= idx <= 15 else f"Shift+F{idx + 1}"
+				short_key = f"SF{idx + 1}"
 			else:
 				idx = aid - 0x40
 				base_lbl = f"Ctrl+F{idx - 9}" if 12 <= idx <= 15 else f"F{idx + 1}"
+				short_key = f"F{idx + 1}"
 
 			if context_map is None:
 				btn.setEnabled(True)
+				btn.setText(short_key)
 				btn.setToolTip(base_lbl)
 			elif aid in context_map:
+				entry = context_map[aid]
+				if isinstance(entry, tuple):
+					short_desc, full_desc = entry
+				else:
+					full_desc = str(entry)
+					short_desc = short_key
+
 				btn.setEnabled(True)
-				btn.setToolTip(f"{base_lbl}: {context_map[aid]}")
+				btn.setText(f"{short_desc}")
+				btn.setToolTip(f"{base_lbl}: {full_desc}")
 			else:
 				btn.setEnabled(False)
+				btn.setText(short_key)
 				btn.setToolTip(f"{base_lbl} (not used)")
 
 	def copy_terminal_selection(self):

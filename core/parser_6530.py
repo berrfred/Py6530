@@ -39,6 +39,7 @@ class Engine6530:
 	STATE_SKIP_1_BYTE = 20		# Consuma 1 byte parametro (es. ESC ; <p>, ESC : <p>)
 	STATE_ESC_COLON = 21		# Attende byte numero pagina dopo ESC : (es. 0x21 = Pagina 1, 0x22 = Pagina 2)
 	STATE_ESC_I_RECT = 22		# Clear screenn senza coordinate oppure area rettangolare
+	STATE_ESC_MINUS_PARAM = 23	# Risponde con 0x04 (TEDIT exit)
 	STATE_DC2_COUNT = 24		# Attende count dopo 0x12 (DC2 Repeat Char)
 	STATE_DC2_CHAR = 25			# Attende carattere da ripetere dopo 0x12 <count>
 	STATE_DC4_CHAR = 26			# Attende carattere dopo 0x14 (DC4 Write Without Advance)
@@ -53,18 +54,13 @@ class Engine6530:
 	VIDEO_ATTR_INVISIBLE = 8	# 0x08: Invisible / Non-display (password)
 	VIDEO_ATTR_UNDERLINE = 16	# 0x10: Underscore
 	VIDEO_ATTR_CMD_RECALL = 32	# 0x20: Flag interno Command Recall / Line Editor
-	
-	# Risposte esatte estratte dalla trace reale MR-Win6530 -> GTRED (#ZWN1078)
-	# (ssh_client.send convertirà automaticamente '\r' in '\r\x00')
-	RESP_ENQUIRY = "\x01?AFG\r"
-	RESP_CONFIG = "\x01!A 3B 1C 0D 0E 0F23G 0H 0I 3J 0K 0L 0M 0N 0O 0Q 0S 0T 0U 0V 1W 0e 1f 0\r"
-	RESP_STATUS = "\x01#G21T0G21\r"
 
 	def __init__(self, rows=24, cols=80, max_pages=20):
 		self.rows = rows
 		self.cols = cols
 		self.max_pages = max_pages
 		self.num_pages = 1
+		self.status_line = ""
 		self.mode = "CONV"  # Modalità attiva: "CONV" (Conversational) o "BLOCK"
 		self.protect_mode = False
 		self.cursor_r = 0
@@ -439,10 +435,17 @@ class Engine6530:
 			if self._state == self.STATE_ESC_O_DATA:
 				if code == 0x0D:
 					self._state = self.STATE_NORMAL
+					self._esc_o_skip = 0
+					self.status_line = "".join(self._esc_o_buf).strip()
 					if self.on_status_line_callback:
-						self.on_status_line_callback("".join(self._esc_o_buf))
+						self.on_status_line_callback(self.status_line)
 					self._esc_o_buf.clear()
-				else:
+				elif code == 0x1B:
+					# Ignora sequenze attributo interne alla status line (es. ESC 6 <attr>)
+					self._esc_o_skip = 2
+				elif getattr(self, "_esc_o_skip", 0) > 0:
+					self._esc_o_skip -= 1
+				elif code >= 0x20:
 					self._esc_o_buf.append(ch)
 				continue
 			
@@ -454,6 +457,17 @@ class Engine6530:
 					self._esc_eq_params.clear()
 					self._state = self.STATE_NORMAL
 					self._reply_read_screen_eq(r1, c1, r2, c2)
+				continue
+
+			# 2. Dentro feed(), stato STATE_ESC_MINUS_PARAM:
+			if self._state == self.STATE_ESC_MINUS_PARAM:
+				self._state = self.STATE_NORMAL
+				pending = getattr(self, "_pending_tedit_fields", "")
+				if pending:
+					self._pending_tedit_fields = ""
+					self._send_reply(pending)
+				else:
+					self._send_reply("\x04")
 				continue
 
 			# --- STATO NORMALE ---
@@ -555,6 +569,7 @@ class Engine6530:
 			self._esc_p_received = False
 			self._has_fs_fields = False
 			self.pages.clear()
+			self.status_line = ""
 			self.current_page = 1
 			was_block = (self.mode == "BLOCK")
 			self.mode = "CONV"
@@ -588,18 +603,28 @@ class Engine6530:
 			# ESC 7 <attr>: Set Secondary Attributes
 			self._state = self.STATE_ESC_7
 		elif ch == '^':
-			# ESC ^: Terminal Configuration Query -> risposta esatta MR-Win6530 con terminatore ETX NUL
-			page_char = str(self.num_pages) if getattr(self, "_esc_p_received", False) else "N"
-			reply = f"\x01?AFG{page_char}^@\x03\x00"
-			print(f"[6530 QUERY ESC ^] -> Invio risposta ?AFG{page_char}^@")
+			# ESC ^: Terminal Configuration Query
+			if self.mode == "BLOCK":
+				# Framing Block Mode (ETX NUL) per app già testate in BLOCK
+				page_char = str(self.num_pages) if getattr(self, "_esc_p_received", False) else "N"
+				reply = f"\x01?AFG{page_char}^@\x03\x00"
+				print(f"[6530 QUERY ESC ^ BLOCK] -> Invio risposta ?AFG{page_char}^@")
+			else:
+				# Framing Conversational Mode (CR NUL -> 01 3f 41 46 47 0d 00) per TEDIT
+				page_char = str(self.num_pages) if getattr(self, "_esc_p_received", False) else ""
+				reply = f"\x01?AFG{page_char}\x0d"
+				print(f"[6530 QUERY ESC ^ CONV] -> Invio risposta ?AFG{page_char}")
 			self._send_reply(reply)
 		elif ch == '?':
-			# ESC ?: Read Terminal Capability / Function Key Table -> risposta esatta MR-Win6530
-			reply = (
-				"\x01!A 3B 1C 0D 0E 0F 0G 0H 0I 3J 0K 0L 0M "
-				"0N 0O 0Q 0S 0T 0U 0V 1W 0e 1f 0\x03\x00"
-			)
-			print("[6530 QUERY ESC ?] -> Invio tabella capability MR-Win6530")
+			# ESC ?: Read Terminal Capability Table
+			if self.mode == "BLOCK":
+				# Framing Block Mode (ETX NUL) per app già testate in BLOCK
+				reply = "\x01!A 3B 1C 0D 0E 0F 0G 0H 0I 3J 0K 0L 0M 0N 0O 0Q 0S 0T 0U 0V 1W 0e 1f 0\x03\x00"
+				print("[6530 QUERY ESC ? BLOCK] -> Invio tabella capability")
+			else:
+				# Framing Conversational Mode (CR NUL -> termina con 0d 00) per TEDIT
+				reply = "\x01!A 3B 1C 0D 0E 0F23G 0H 0I 3J 0K 0L 0M 0N 0O 0Q 0S 0T 0U 0V 1W 0e 1f 0\x0d"
+				print("[6530 QUERY ESC ? CONV] -> Invio tabella capability")
 			self._send_reply(reply)
 		elif ch == '>':
 			# ESC >: Reset Modified Data Tags (MDT) su tutta la pagina
@@ -607,9 +632,9 @@ class Engine6530:
 				for c in range(self.cols):
 					self.grid[r][c].modified = False
 		elif ch == '_':
-			# ESC _ (0x1B 0x5F): Read Terminal Status / Page Geometry
+			# ESC _: Read Terminal Status / Cursor (TEDIT)
 			print("[6530 QUERY ESC _] -> Invio risposta status #G21T0G21")
-			self._send_reply(self.RESP_STATUS)
+			self._send_reply("\x01#G21T0G21\x0d")
 		elif ch == 'o':
 			# ESC o <dati> \r: Write to Status / Message Line
 			self._state = self.STATE_ESC_O_DATA
@@ -749,6 +774,11 @@ class Engine6530:
 			self.current_video_attr = 0
 		elif ch == ';':
 			self._state = self.STATE_SKIP_1_BYTE
+		elif ch == '-':
+			# ESC - <param>: Beep / Tone (es. 1b 2d 4a in TEDIT) -> consuma 1 byte e risponde con EOT (0x04)
+			if self.on_bell_callback:
+				self.on_bell_callback()
+			self._state = self.STATE_ESC_MINUS_PARAM
 		elif ch == ':':
 			self._state = self.STATE_ESC_COLON
 		elif ch in ('b', 'c', '0', '1', '2', '3', '4', '5'):
@@ -1045,13 +1075,34 @@ class Engine6530:
 		"""
 		self._last_aid = aid_code
 		if self.protect_mode:
-			# In Protect Mode (VIEWPT / TEDIT / Pathway), il tasto AID invia la posizione cursore
-			# e lascia che l'host legga i campi modificati tramite ESC = (_reply_read_screen_eq).
 			page_byte = chr(0x20 + getattr(self, "current_page", 1))
-			return (
+			header = (
 				f"\x01{chr(aid_code)}{page_byte}"
 				f"{chr(self.cursor_r + 0x20)}{chr(self.cursor_c + 0x20)}\x03\x00"
 			)
+			# In TEDIT, AID 0x56 (Return) invia immediatamente i campi modificati (DC1 r c testo EOT)
+			if aid_code == 0x56:
+				fields_out = []
+				for r in range(self.rows):
+					c = 0
+					while c < self.cols:
+						cell = self.grid[r][c]
+						if not cell.is_protected and cell.modified:
+							start_c = c
+							chars = []
+							while c < self.cols and not self.grid[r][c].is_protected:
+								chars.append(self.grid[r][c].char)
+								self.grid[r][c].modified = False
+								c += 1
+							text = "".join(chars).rstrip(' ')
+							if text:
+								fields_out.append(f"\x11{chr(r + 0x20)}{chr(start_c + 0x20)}{text}")
+						else:
+							c += 1
+				self._pending_tedit_fields = ("".join(fields_out) + "\x04") if fields_out else ""
+			else:
+				self._pending_tedit_fields = ""
+			return header
 		else:
 			# Unprotected Block Mode (ESC N, es. EDIT ...; xvs f):
 			# SOH (0x01) + AID + Page (0x21) + Cursor_Row + Cursor_Col + [DC1 + R + C + testo] + ETX + NUL (0x03 0x00)
