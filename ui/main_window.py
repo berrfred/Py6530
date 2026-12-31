@@ -22,7 +22,7 @@ class MainWindow(QMainWindow):
 	def __init__(self):
 		super().__init__()
 		self.setWindowTitle("Py6530 - NonStop 6530 Terminal")
-		self.resize(1200, 800)
+		self.resize(1280, 800)
 		self.icon = QIcon(TangoIcon.get("logo", QStyle.SP_DesktopIcon, self.style()))
 		#app_icon = QIcon()
 		#for size in (16, 24, 32, 48, 64, 128, 256):
@@ -62,7 +62,7 @@ class MainWindow(QMainWindow):
 				font-weight: bold;
 				border: 1px solid {TangoColor.SLATE_LIGHT.hex};
 				border-radius: 4px; 
-				min-width: 48px;
+				min-width: 64px;
 				padding: 2px 4px;
 			}}
 			QPushButton:hover {{
@@ -88,7 +88,7 @@ class MainWindow(QMainWindow):
 				font-weight: bold;
 				border: 1px solid {TangoColor.SLATE_LIGHT.hex};
 				border-radius: 4px;
-				min-width: 48px;
+				min-width: 64px;
 				padding: 2px 4px;
 			}}
 			QPushButton:hover {{

@@ -55,12 +55,13 @@ class Engine6530:
 	VIDEO_ATTR_UNDERLINE = 16	# 0x10: Underscore
 	VIDEO_ATTR_CMD_RECALL = 32	# 0x20: Flag interno Command Recall / Line Editor
 
-	def __init__(self, rows=24, cols=80, max_pages=20):
+	def __init__(self, rows=24, cols=80, max_pages=1000):
 		self.rows = rows
 		self.cols = cols
 		self.max_pages = max_pages
 		self.num_pages = 1
 		self.status_line = ""
+		self.is_tedit = False
 		self.mode = "CONV"  # Modalità attiva: "CONV" (Conversational) o "BLOCK"
 		self.protect_mode = False
 		self.cursor_r = 0
@@ -212,10 +213,18 @@ class Engine6530:
 						c1 = max(0, min(self.cols - 1, self._esc_i_buf[1] - 0x20))
 						r2 = max(r1, min(self.rows - 1, self._esc_i_buf[2] - 0x20))
 						c2 = max(c1, min(self.cols - 1, self._esc_i_buf[3] - 0x20))
+						is_full_screen = (r1 == 0 and c1 == 0 and r2 >= self.rows - 1)
 						for r in range(r1, r2 + 1):
 							for c in range(c1, c2 + 1):
-								self.grid[r][c] = Cell(is_protected=True)
-						if r1 == 0 and c1 == 0 and r2 >= self.rows - 1:
+								if is_full_screen:
+									self.grid[r][c] = Cell(is_protected=True)
+								else:
+									old = self.grid[r][c]
+									self.grid[r][c] = Cell(
+										video_attr=old.video_attr,
+										is_protected=old.is_protected,
+									)
+						if is_full_screen:
 							self._has_gs_unprotected = False
 							self._has_fs_fields = False
 						self._esc_i_buf.clear()
@@ -437,6 +446,8 @@ class Engine6530:
 					self._state = self.STATE_NORMAL
 					self._esc_o_skip = 0
 					self.status_line = "".join(self._esc_o_buf).strip()
+					if "(BOF)" in self.status_line or "(EOF)" in self.status_line:
+						self.is_tedit = True
 					if self.on_status_line_callback:
 						self.on_status_line_callback(self.status_line)
 					self._esc_o_buf.clear()
@@ -568,6 +579,7 @@ class Engine6530:
 		elif cmd == 0x43:  # 'C' -> Switch to Conversational Mode
 			self._esc_p_received = False
 			self._has_fs_fields = False
+			self.is_tedit = False
 			self.pages.clear()
 			self.status_line = ""
 			self.current_page = 1
@@ -858,35 +870,6 @@ class Engine6530:
 			attr |= self.VIDEO_ATTR_UNDERLINE
 		return attr
 
-	def insert_block_space(self, mark_modified: bool = True):
-		"""
-		Tasto Ins (6530 Insert Character): inserisce uno spazio alla posizione corrente del cursore,
-		facendo scorrere verso destra il testo della riga (o del campo in Protect Mode) e scartando
-		il carattere che esce a destra, mantenendo fermo il cursore.
-		"""
-		r, c = self.cursor_r, self.cursor_c
-		row = self.grid[r]
-		if row[c].is_protected:
-			return
-
-		if self.protect_mode:
-			# Trova la fine del campo non protetto corrente
-			end_c = c
-			while end_c + 1 < self.cols and not row[end_c + 1].is_protected:
-				end_c += 1
-			for col in range(end_c, c, -1):
-				row[col].char = row[col - 1].char
-				row[col].modified = mark_modified
-			row[c].char = ' '
-			row[c].modified = mark_modified
-		else:
-			# Unprotected Block Mode (ESC N): slitta tutta la riga da c a cols-1
-			for col in range(self.cols - 1, c, -1):
-				row[col].char = row[col - 1].char
-				row[col].modified = mark_modified
-			row[c].char = ' '
-			row[c].modified = mark_modified
-
 	def delete_block_char(self):
 		"""
 		Tasto Canc (6530 Delete Character): elimina il carattere nella posizione corrente del cursore,
@@ -915,6 +898,80 @@ class Engine6530:
 				row[col].modified = True
 			row[self.cols - 1].char = ' '
 			row[self.cols - 1].modified = True
+
+	def delete_block_line(self):
+		"""Shift+Del in Block Mode: elimina la riga cursor_r facendo risalire le sottostanti."""
+		if self.mode != "BLOCK":
+			return
+		if self.protect_mode:
+			for r in range(self.cursor_r, self.rows - 1):
+				for c in range(1, self.cols):
+					if not self.grid[r][c].is_protected and not self.grid[r + 1][c].is_protected:
+						self.grid[r][c].char = self.grid[r + 1][c].char
+						self.grid[r][c].modified = True
+			for c in range(1, self.cols):
+				if not self.grid[self.rows - 1][c].is_protected:
+					self.grid[self.rows - 1][c].char = ' '
+					self.grid[self.rows - 1][c].modified = True
+		else:
+			self.grid.pop(self.cursor_r)
+			new_row = self._make_empty_row()
+			new_row[0].modified = True
+			self.grid.append(new_row)
+			for r in range(self.cursor_r, self.rows):
+				self.grid[r][0].modified = True
+
+	def insert_block_line(self):
+		"""Shift+Ins in Block Mode: inserisce una riga vuota a cursor_r facendo slittare le sottostanti."""
+		if self.mode != "BLOCK":
+			return
+		if self.protect_mode:
+			# In TEDIT / Protect Mode slitta il contenuto dei campi editabili (col >= 1) preservando i GS in col 0
+			for r in range(self.rows - 1, self.cursor_r, -1):
+				for c in range(1, self.cols):
+					if not self.grid[r][c].is_protected and not self.grid[r - 1][c].is_protected:
+						self.grid[r][c].char = self.grid[r - 1][c].char
+						self.grid[r][c].modified = True
+			for c in range(1, self.cols):
+				if not self.grid[self.cursor_r][c].is_protected:
+					self.grid[self.cursor_r][c].char = ' '
+					self.grid[self.cursor_r][c].modified = True
+		else:
+			self.grid.pop()
+			new_row = self._make_empty_row()
+			new_row[0].modified = True
+			self.grid.insert(self.cursor_r, new_row)
+			for r in range(self.cursor_r, self.rows):
+				self.grid[r][0].modified = True
+
+	def insert_block_space(self, mark_modified: bool = True):
+		"""
+		Tasto Ins (6530 Insert Character): inserisce uno spazio alla posizione corrente del cursore,
+		facendo scorrere verso destra il testo della riga (o del campo in Protect Mode) e scartando
+		il carattere che esce a destra, mantenendo fermo il cursore.
+		"""
+		r, c = self.cursor_r, self.cursor_c
+		row = self.grid[r]
+		if row[c].is_protected:
+			return
+
+		if self.protect_mode:
+			# Trova la fine del campo non protetto corrente
+			end_c = c
+			while end_c + 1 < self.cols and not row[end_c + 1].is_protected:
+				end_c += 1
+			for col in range(end_c, c, -1):
+				row[col].char = row[col - 1].char
+				row[col].modified = mark_modified
+			row[c].char = ' '
+			row[c].modified = mark_modified
+		else:
+			# Unprotected Block Mode (ESC N): slitta tutta la riga da c a cols-1
+			for col in range(self.cols - 1, c, -1):
+				row[col].char = row[col - 1].char
+				row[col].modified = mark_modified
+			row[c].char = ' '
+			row[c].modified = mark_modified
 
 	def _newline(self):
 		"""Gestisce il ritorno a capo e lo scorrimento verso lo scrollback (solo in CONV)."""
@@ -1080,29 +1137,26 @@ class Engine6530:
 				f"\x01{chr(aid_code)}{page_byte}"
 				f"{chr(self.cursor_r + 0x20)}{chr(self.cursor_c + 0x20)}\x03\x00"
 			)
-			# Solo in TEDIT, AID 0x56 prepara i campi modificati da inviare dopo ESC - J
-			row0 = "".join(c.char for c in self.grid[0])
-			is_tedit = (
-				"(BOF)" in getattr(self, "status_line", "")
-				or "(EOF)" in getattr(self, "status_line", "")
-				or "Do you really want to exit?" in row0
-			)
-			if aid_code == 0x56 and is_tedit:
+			# In TEDIT, qualsiasi AID (Enter 0x56, F1..F16, SF1..SF16) accoda i campi modificati
+			# da inviare in risposta a ESC - J (1b 2d 4a)
+			if self.is_tedit:
 				fields_out = []
 				for r in range(self.rows):
 					c = 0
 					while c < self.cols:
-						cell = self.grid[r][c]
-						if not cell.is_protected and cell.modified:
-							start_c = c
+						if not self.grid[r][c].is_protected:
+							field_start_c = c
 							chars = []
+							any_mod = False
 							while c < self.cols and not self.grid[r][c].is_protected:
+								if self.grid[r][c].modified:
+									any_mod = True
+									self.grid[r][c].modified = False
 								chars.append(self.grid[r][c].char)
-								self.grid[r][c].modified = False
 								c += 1
-							text = "".join(chars).rstrip(' ')
-							if text:
-								fields_out.append(f"\x11{chr(r + 0x20)}{chr(start_c + 0x20)}{text}")
+							if any_mod:
+								text = "".join(chars).rstrip(' ')
+								fields_out.append(f"\x11{chr(r + 0x20)}{chr(field_start_c + 0x20)}{text}")
 						else:
 							c += 1
 				self._pending_tedit_fields = ("".join(fields_out) + "\x04") if fields_out else ""

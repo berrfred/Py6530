@@ -36,43 +36,43 @@ EDIT_FKEY_MAP = {
     0x6F: "Exit",
 }
 SYSBUSY_FKEY_MAP = {
-    0x40: ("Proc", "Process"),
+    0x40: ("Process", "Process"),
     0x41: ("CPU", "CPU"),
     0x6F: ("Exit", "Exit"),
 }
 TEDIT_FKEY_MAP = {
-    0x40: ("Cmd", "Command line"),
-    0x41: ("Eol", "End of line"),
+    0x40: ("Cmd", "Command"),
+    0x41: ("EOLine", "End of line"),
     0x42: ("Line", "Insert / Split line"),
     0x43: ("Mark", "Mark block"),
     0x44: ("Goto", "Go to line"),
-    0x45: ("Wnd", "Window"),
-    0x46: ("Regn", "Region"),
-    0x47: ("Def", "Define"),
+    0x45: ("Window", "Window"),
+    0x46: ("Region", "Region"),
+    0x47: ("Define", "Define"),
     0x48: ("Note", "Notebook"),
     0x49: ("Retr", "Retrieve"),
-    0x4A: ("Fnxt", "Find next"),
-    0x4B: ("Sear", "Search"),
+    0x4A: ("FNext", "Find next"),
+    0x4B: ("Search", "Search"),
     0x4C: ("Tab", "Tab"),
     0x4D: ("Undo", "Undo"),
     0x4E: ("Help", "Help"),
-    0x4F: ("Can", "Cancel"),
+    0x4F: ("Cancel", "Cancel"),
 
     0x60: ("Open", "Open file"),
-    0x61: ("Alig", "Align"),
+    0x61: ("Align", "Align"),
     0x62: ("Copy", "Copy block"),
     0x63: ("Move", "Move block"),
-    0x64: ("Ins", "Insert"),
-    0x65: ("Del", "Delete"),
-    0x66: ("Back", "Page back"),
-    0x67: ("Forw", "Page forward"),
-    0x68: ("Prve", "Previous"),
-    0x69: ("Lowc", "Lowercase"),
-    0x6A: ("Fprv", "Find previous"),
-    0x6B: ("Repl", "Replace"),
-    0x6C: ("Btab", "Back tab"),
+    0x64: ("Insert", "Insert"),
+    0x65: ("Delete", "Delete"),
+    0x66: ("PgBack", "Page back"),
+    0x67: ("PgFrwd", "Page forward"),
+    0x68: ("Prev", "Previous"),
+    0x69: ("LCase", "Lowercase"),
+    0x6A: ("FPrev", "Find previous"),
+    0x6B: ("Replace", "Replace"),
+    0x6C: ("Backtab", "Back tab"),
     0x6D: ("Redo", "Redo"),
-    0x6E: ("Opts", "Options"),
+    0x6E: ("Options", "Options"),
     0x6F: ("Exit", "Exit"),
 }
 
@@ -483,7 +483,6 @@ class SessionTab(QWidget):
 				self._render_line_buffer()
 				self._refresh_history_popup()
 
-
 		self.terminal.refresh()
 
 	def _handle_special_key(self, action: str, param: int = 0):
@@ -510,12 +509,21 @@ class SessionTab(QWidget):
 		elif action == "HOME":
 			is_shift = bool(param)
 			if self.engine.mode == "BLOCK":
-				if self.engine.protect_mode:
+				row0 = "".join(c.char for c in self.engine.grid[0])
+				is_tedit = (
+					self._active_fkey_map is TEDIT_FKEY_MAP
+					and "Do you really want to exit?" not in row0
+				)
+				if self.engine.protect_mode and not is_tedit:
 					r, c = self.engine.cursor_r, self.engine.cursor_c
 					start_c = c
 					while start_c > 0 and not self.engine.grid[r][start_c - 1].is_protected:
 						start_c -= 1
 					self.engine.cursor_c = start_c
+				elif is_tedit:
+					# In TEDIT col 0 è il delimitatore protetto: inizio utile è (0, 1)
+					self.engine.cursor_r = 0
+					self.engine.cursor_c = 1 if self.engine.grid[0][0].is_protected else 0
 				else:
 					self.engine.cursor_r = 0
 					self.engine.cursor_c = 0
@@ -533,13 +541,21 @@ class SessionTab(QWidget):
 		elif action == "END":
 			is_shift = bool(param)
 			if self.engine.mode == "BLOCK":
-				if self.engine.protect_mode:
+				row0 = "".join(c.char for c in self.engine.grid[0])
+				is_tedit = (
+					self._active_fkey_map is TEDIT_FKEY_MAP
+					and "Do you really want to exit?" not in row0
+				)
+				if self.engine.protect_mode and not is_tedit:
 					r, c = self.engine.cursor_r, self.engine.cursor_c
 					start_c = c
 					while start_c > 0 and not self.engine.grid[r][start_c - 1].is_protected:
 						start_c -= 1
 					end_c = c
-					while end_c + 1 < self.engine.cols and not self.engine.grid[r][end_c + 1].is_protected:
+					while (
+						end_c + 1 < self.engine.cols
+						and not self.engine.grid[r][end_c + 1].is_protected
+					):
 						end_c += 1
 					last_char_c = start_c
 					for k in range(end_c, start_c - 1, -1):
@@ -550,8 +566,9 @@ class SessionTab(QWidget):
 				else:
 					def _row_end_col(r_idx: int) -> int:
 						row_cells = self.engine.grid[r_idx]
-						last_c = -1
-						for c in range(self.engine.cols - 1, -1, -1):
+						min_c = 1 if (is_tedit and row_cells[0].is_protected) else 0
+						last_c = min_c - 1
+						for c in range(self.engine.cols - 1, min_c - 1, -1):
 							if row_cells[c].char != ' ':
 								last_c = c
 								break
@@ -599,6 +616,21 @@ class SessionTab(QWidget):
 						self._history_browsing = False
 					self._render_line_buffer()
 					self._refresh_history_popup()
+
+		elif action == "DEL_LINE":
+			if self.engine.mode == "BLOCK":
+				self.engine.delete_block_line()
+				self.terminal.refresh()
+
+		elif action == "INS":
+			if self.engine.mode == "BLOCK":
+				self.engine.insert_block_space()
+				self.terminal.refresh()
+
+		elif action == "INS_LINE":
+			if self.engine.mode == "BLOCK":
+				self.engine.insert_block_line()
+				self.terminal.refresh()
 
 		elif action == "MOVE":
 			dr, dc = param[0], param[1]
@@ -671,11 +703,6 @@ class SessionTab(QWidget):
 				seq_map = {(-1, 0): "\x1bA", (1, 0): "\x1bB", (0, 1): "\x1bC", (0, -1): "\x1bD"}
 				if (dr, dc) in seq_map:
 					self.ssh_client.send(seq_map[(dr, dc)])
-		
-		elif action == "INS":
-			if self.engine.mode == "BLOCK":
-				self.engine.insert_block_space()
-				self.terminal.refresh()
 
 		elif action.startswith("CLICK_CONV:"):
 			if self.engine.mode == "CONV" and not self.ssh_client.remote_echo:

@@ -10,7 +10,7 @@ It should however support every feature of a 6530-terminal, in particular both c
 - EDIT (edit)
 - INS Service Control Point (pathcom $scpa; run logon)
 - SYSBUSY (sysbusy)
-- TEDIT (tedit)
+- TEDIT (tedit) ==> *only partially tested since I am not an expert of TEDIT and I definitely prefer EDIT*
 - VIEWPOINT (viewpt)
 - VIEWSYS (viewsys)
 
@@ -18,7 +18,7 @@ It should however support every feature of a 6530-terminal, in particular both c
 
 I made an effort to auto-enable/disable the function keys (F1..F16, SF1..SF16) and adapt the tooltips when presented by an application as a key[=-]value pair in the last 5 rows. Also keep in mind that unavailable physical keys from 13 to 16 are emulated with Ctrl+F3..F6 and Ctrl+Shift+F3..F6, in addition to the provided toolbar.
 
-Only two applications use an hardcoded list of function keys:
+Only three applications use an hardcoded list of function keys:
 
 - EDIT  
 
@@ -52,6 +52,44 @@ Only two applications use an hardcoded list of function keys:
 		F1 = Process  
 		F2 = CPU  
 		Shift + F16 = exit  
+	```
+
+- TEDIT
+
+	```
+		F1  = Command
+		F2  = End of line
+		F3  = Line
+		F4  = Mark
+		F5  = Goto
+		F6  = Window
+		F7  = Region
+		F8  = Define
+		F9  = Note
+		F10 = Retrieve
+		F11 = Find next
+		F12 = Search
+		F13 = Tab
+		F14 = Undo
+		F15 = Help
+		F16 = Cancel
+
+		Shft + F1  = Open
+		Shft + F2  = Align
+		Shft + F3  = Copy
+		Shft + F4  = Move
+		Shft + F5  = Insert
+		Shft + F6  = Delete
+		Shft + F7  = Page back
+		Shft + F8  = Page forward
+		Shft + F9  = Previous
+		Shft + F10 = Lowercase
+		Shft + F11 = Find previous
+		Shft + F12 = Replace
+		Shft + F13 = Backtab
+		Shft + F14 = Redo
+		Shft + F15 = Options
+		Shft + F16 = Exit
 	```
 
 ## Connection Profiles

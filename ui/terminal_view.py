@@ -633,11 +633,17 @@ class TerminalCanvas(QWidget):
 			return
 		if key == Qt.Key_Delete:
 			self.clear_selection()
-			self.special_key_callback("DEL")
+			if self.engine.mode == "BLOCK" and is_shift:
+				self.special_key_callback("DEL_LINE")
+			else:
+				self.special_key_callback("DEL")
 			return
-		elif key == Qt.Key_Insert and not (mods & (Qt.ControlModifier | Qt.ShiftModifier | Qt.AltModifier)):
+		elif key == Qt.Key_Insert and not (mods & (Qt.ControlModifier | Qt.AltModifier)):
 			self.clear_selection()
-			self.special_key_callback("INS")
+			if self.engine.mode == "BLOCK" and is_shift:
+				self.special_key_callback("INS_LINE")
+			elif not is_shift:
+				self.special_key_callback("INS")
 			return
 		elif key == Qt.Key_PageUp and self.engine.mode == "BLOCK":
 			self.clear_selection()
@@ -659,15 +665,27 @@ class TerminalCanvas(QWidget):
 		# 3. Invio / Backspace / Escape / Ctrl+Y / Caratteri standard
 		if key in (Qt.Key_Return, Qt.Key_Enter):
 			self.clear_selection()
-			row0 = "".join(c.char for c in self.engine.grid[0])
-			is_tedit = ("Do you really want to exit?" in row0)
-			if self.engine.mode == "BLOCK" and self.engine.protect_mode and is_tedit:
+			is_ctrl = bool(mods & Qt.ControlModifier)
+			is_shift = bool(mods & Qt.ShiftModifier)
+
+			if self.engine.mode == "BLOCK" and is_ctrl:
+				self.special_key_callback("END", 0)
+				return
+			if self.engine.mode == "BLOCK" and is_shift:
+				if self.engine.protect_mode:
+					self.special_key_callback("AID", 0x40)
+				return
+
+			if self.engine.mode == "BLOCK" and self.engine.protect_mode and getattr(self.engine, "is_tedit", False):
 				self.special_key_callback("AID", 0x56)
 			else:
 				self.send_callback('\r')
 		elif key == Qt.Key_Backspace:
 			self.clear_selection()
-			self.send_callback('\b')
+			if self.engine.mode == "BLOCK":
+				self.special_key_callback("MOVE", (0, -1, False))
+			else:
+				self.send_callback('\b')
 		elif key == Qt.Key_Escape:
 			self.clear_selection()
 			self.send_callback('\x1b')

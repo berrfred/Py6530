@@ -3,9 +3,22 @@ import asyncssh
 import threading
 from datetime import datetime
 
+from PySide6.QtCore import QThread
+
 #-------------------------------------------------------------------------------------------------------------------------------------------
 #--- SSH Connection
 #-------------------------------------------------------------------------------------------------------------------------------------------
+
+class _SSHWorkerThread(QThread):
+	def __init__(self, target_fn, args):
+		super().__init__()
+		self._target_fn = target_fn
+		self._args = args
+
+	def run(self):
+		self._target_fn(*self._args)
+
+
 class NonStopSSHClient:
 	def __init__(self, on_data_callback, on_status_callback=None, debug_dump=False):
 		self.on_data_callback = on_data_callback
@@ -14,25 +27,28 @@ class NonStopSSHClient:
 		self.conn = None
 		self.process = None
 		self._loop = None
+		self._thread = None
 		self._telnet_buf = bytearray()
 		self.remote_echo = False
 		self._initial_proactive_sent = False
 		self._linemode_mask = 0x05
 
 	def start(self, host, port, username, password=None, key_path=None, passphrase=None):
-		thread = threading.Thread(
-			target=self._run_loop,
-			args=(host, port, username, password, key_path, passphrase),
-			daemon=True
+		self._thread = _SSHWorkerThread(
+			self._run_loop,
+			(host, port, username, password, key_path, passphrase)
 		)
-		thread.start()
+		self._thread.start()
 
 	def _run_loop(self, host, port, username, password, key_path, passphrase):
 		self._loop = asyncio.new_event_loop()
 		asyncio.set_event_loop(self._loop)
-		self._loop.run_until_complete(
-			self._connect_and_read(host, port, username, password, key_path, passphrase)
-		)
+		try:
+			self._loop.run_until_complete(
+				self._connect_and_read(host, port, username, password, key_path, passphrase)
+			)
+		finally:
+			self._loop.close()
 
 	async def _connect_and_read(self, host, port, username, password, key_path, passphrase):
 		log_file = None
