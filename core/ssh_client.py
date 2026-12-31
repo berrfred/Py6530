@@ -1,6 +1,6 @@
 import asyncio
 import asyncssh
-import threading
+import sys
 from datetime import datetime
 
 from PySide6.QtCore import QThread
@@ -41,7 +41,10 @@ class NonStopSSHClient:
 		self._thread.start()
 
 	def _run_loop(self, host, port, username, password, key_path, passphrase):
-		self._loop = asyncio.new_event_loop()
+		if sys.platform == "win32":
+			self._loop = asyncio.SelectorEventLoop()
+		else:
+			self._loop = asyncio.new_event_loop()
 		asyncio.set_event_loop(self._loop)
 		try:
 			self._loop.run_until_complete(
@@ -243,12 +246,13 @@ class NonStopSSHClient:
 		return out.decode('latin-1', errors='replace')
 
 	def send(self, data: str):
-		if self.process and not self.process.stdin.is_closing():
+		if self.process and self._loop and not self.process.stdin.is_closing():
 			raw = data.encode('latin-1', errors='replace')
 			if not raw.endswith(b'\x03\x00'):
 				raw = raw.replace(b'\r', b'\r\x00')
-			print("TX:", raw.hex(' '))
-			self.process.stdin.write(raw)
+			if self.debug_dump:
+				print("TX:", raw.hex(' '))
+			self._loop.call_soon_threadsafe(self.process.stdin.write, raw)
 
 	def close(self):
 		if self._loop and self.conn:
