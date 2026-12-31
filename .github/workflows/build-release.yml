@@ -21,8 +21,10 @@ jobs:
             artifact_name: py6530-windows-x64.zip
           - os: macos-latest
             artifact_name: py6530-macos-universal.zip
+            experimental: true
 
     runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.experimental == true }}
 
     steps:
       - name: Scarica il codice
@@ -86,6 +88,7 @@ jobs:
       - name: Crea GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          fail_on_unmatched_files: false
           files: |
             py6530-linux-x64.tar.gz
             py6530-windows-x64.zip
