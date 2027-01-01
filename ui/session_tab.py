@@ -1,7 +1,7 @@
 import re
 
-from PySide6.QtCore import (Qt, Signal)
-from PySide6.QtWidgets import (QApplication, QVBoxLayout, QWidget)
+from PySide6.QtCore import (Qt, QTimer, Signal)
+from PySide6.QtWidgets import (QApplication, QMessageBox, QVBoxLayout, QWidget)
 
 from core.parser_6530 import (Cell, Engine6530)
 from core.ssh_client import NonStopSSHClient
@@ -87,13 +87,25 @@ FKEY_NAME_TO_AID = {
 #-------------------------------------------------------------------------------------------------------------------------------------------
 class SessionTab(QWidget):
 	host_data_received = Signal(str)
+	ssh_status_received = Signal(str, str)
+	connection_state_changed = Signal(bool)
 	
 	def __init__(self, host: str, port: int, username: str, password=None, key_path=None, passphrase=None, debug_dump=False, initial_history=None):
 		super().__init__()
+		self.is_connected = False
+		self.config = {
+			"host": host,
+			"port": port,
+			"username": username,
+			"key_path": key_path or "",
+			"debug_dump": debug_dump,
+		}
 		self.engine = Engine6530()
 		self.host_data_received.connect(self._on_host_data, Qt.QueuedConnection)
+		self.ssh_status_received.connect(self._on_ssh_status, Qt.QueuedConnection)
 		self.ssh_client = NonStopSSHClient(
 			on_data_callback=lambda s: self.host_data_received.emit(s),
+			on_status_callback=lambda st, msg: self.ssh_status_received.emit(st, msg),
 			debug_dump=debug_dump
 		)
 		self.engine.on_send_response_callback = self.ssh_client.send
@@ -123,10 +135,57 @@ class SessionTab(QWidget):
 		self.terminal.on_history_item_chosen = self._apply_history_choice
 		layout.addWidget(self.terminal)
 
-		self.ssh_client.start(host, port, username, password, key_path, passphrase)
+		QTimer.singleShot(0, lambda: self.ssh_client.start(host, port, username, password, key_path, passphrase))
+
+	def _on_ssh_status(self, status: str, detail: str):
+		"""Gestisce i cambi di stato SSH nel thread principale Qt."""
+		if status == "CONNECTED":
+			self.is_connected = True
+			self.connection_state_changed.emit(True)
+		elif status == "DISCONNECTED":
+			self.is_connected = False
+			self.connection_state_changed.emit(False)
+		elif status == "ERROR":
+			self.is_connected = False
+			self.connection_state_changed.emit(False)
+			QMessageBox.warning(self, "Connection Error", f"SSH connection failed:\n{detail}")
+			main_win = self.window()
+			if hasattr(main_win, "open_connect_dialog"):
+				QTimer.singleShot(0, lambda: main_win.open_connect_dialog(existing_tab=self))
+
+	def disconnect_session(self):
+		"""Chiude manualmente la sessione SSH corrente mantenendo aperta la scheda."""
+		self.ssh_client.close()
+		self.is_connected = False
+		self.connection_state_changed.emit(False)
+
+	def reconnect(self, cfg: dict):
+		"""Riconnette la scheda corrente con i nuovi parametri dal LoginDialog."""
+		if self.is_connected:
+			self.ssh_client.close()
+		self.config.update({
+			"host": cfg.get("host", self.config["host"]),
+			"port": cfg.get("port", self.config["port"]),
+			"username": cfg.get("username", self.config["username"]),
+			"key_path": cfg.get("key_path", ""),
+			"debug_dump": cfg.get("debug_dump", False),
+		})
+		self.ssh_client.debug_dump = self.config["debug_dump"]
+		self.ssh_client.start(
+			self.config["host"],
+			self.config["port"],
+			self.config["username"],
+			password=cfg.get("password"),
+			key_path=cfg.get("key_path"),
+			passphrase=cfg.get("passphrase"),
+		)
 
 	def _on_host_data(self, text: str):
 		"""Riceve dati dall'host, aggiorna il parser e memorizza l'inizio del prompt."""
+		if not self.is_connected and self.ssh_client.conn is not None:
+			self.is_connected = True
+			self.connection_state_changed.emit(True)
+		
 		#print("FEED:", len(text))
 		if self._history_browsing or self._prev_rendered_span > 0:
 			self._history_browsing = False

@@ -34,6 +34,10 @@ class NonStopSSHClient:
 		self._linemode_mask = 0x05
 
 	def start(self, host, port, username, password=None, key_path=None, passphrase=None):
+		self._telnet_buf.clear()
+		self.remote_echo = False
+		self._initial_proactive_sent = False
+		self._linemode_mask = 0x05
 		self._thread = _SSHWorkerThread(
 			self._run_loop,
 			(host, port, username, password, key_path, passphrase)
@@ -55,18 +59,23 @@ class NonStopSSHClient:
 
 	async def _connect_and_read(self, host, port, username, password, key_path, passphrase):
 		log_file = None
+		had_error = False
 		try:
 			connect_kwargs = {
 				"host": host,
 				"port": port,
 				"username": username,
 				"known_hosts": None,
+				"agent_path": None,		# Disable automatic use of system ssh-agent
 			}
 
 			if key_path:
 				connect_kwargs["client_keys"] = [key_path]
 				if passphrase:
 					connect_kwargs["passphrase"] = passphrase
+			else:
+				connect_kwargs["client_keys"] = []	# Prevent automatic read of ~/.ssh/*
+			
 			if password:
 				connect_kwargs["password"] = password
 
@@ -77,6 +86,9 @@ class NonStopSSHClient:
 				term_size=(80, 24),
 				term_type="TN6530-8"
 			)
+
+			if self.on_status_callback:
+				self.on_status_callback("CONNECTED", "")
 
 			if self.debug_dump:
 				fname = f"dump_6530_{datetime.now().strftime('%Y%m%d_%H%M%S')}.log"
@@ -98,11 +110,18 @@ class NonStopSSHClient:
 					self.on_data_callback(clean_str)
 
 		except Exception as e:
+			had_error = True
 			if self.on_data_callback:
 				self.on_data_callback(f"\r\n[ERRORE CONNESSIONE SSH]: {e}\r\n")
+			if self.on_status_callback:
+				self.on_status_callback("ERROR", str(e))
 		finally:
 			if log_file:
 				log_file.close()
+			self.process = None
+			self.conn = None
+			if not had_error and self.on_status_callback:
+				self.on_status_callback("DISCONNECTED", "")
 
 	def _write_telnet(self, payload: bytes) -> bool:
 		"""Invia una sequenza di negoziazione Telnet IAC a STN e la stampa su console."""

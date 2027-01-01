@@ -194,11 +194,9 @@ class MainWindow(QMainWindow):
 		main_layout.addWidget(self.central_stack)
 		self._update_empty_background()
 
-		# Apri la finestra di connessione appena l'event loop qasync è attivo
-		#QTimer.singleShot(0, self.open_connect_dialog)
-
 	def _update_empty_background(self):
 		"""Mostra il logo di sfondo se non ci sono sessioni aperte, altrimenti il QTabWidget."""
+		self._update_connection_actions()
 		if hasattr(self, "central_stack"):
 			self.central_stack.setCurrentIndex(1 if self.tabs.count() > 0 else 0)
 
@@ -228,6 +226,20 @@ class MainWindow(QMainWindow):
 		self.act_save_as.setToolTip("Save Session into new profile")
 		self.act_save_as.triggered.connect(self.save_session_file_as)
 		file_menu.addAction(self.act_save_as)
+		
+		file_menu.addSeparator()
+
+		self.act_connect = QAction(TangoIcon.get("Tango/network-connect", QStyle.SP_DriveNetIcon, self.style()), "&Connect...", self)
+		self.act_connect.setToolTip("Connect current session")
+		self.act_connect.setEnabled(False)
+		self.act_connect.triggered.connect(self.connect_current_session)
+		file_menu.addAction(self.act_connect)
+
+		self.act_disconnect = QAction(TangoIcon.get("Tango/network-disconnect", QStyle.SP_DialogCancelButton, self.style()), "&Disconnect", self)
+		self.act_disconnect.setToolTip("Disconnect current session")
+		self.act_disconnect.setEnabled(False)
+		self.act_disconnect.triggered.connect(self.disconnect_current_session)
+		file_menu.addAction(self.act_disconnect)
 		
 		file_menu.addSeparator()
 		
@@ -284,23 +296,24 @@ class MainWindow(QMainWindow):
 		toolbar.setIconSize(QSize(32, 32))
 		toolbar.setToolButtonStyle(Qt.ToolButtonIconOnly)
 		self.addToolBar(Qt.TopToolBarArea, toolbar)
-
+		
 		toolbar.addAction(self.act_new)
 		toolbar.addAction(self.act_open)
 		toolbar.addAction(self.act_save)
 		toolbar.addAction(self.act_save_as)
 		
 		toolbar.addSeparator()
-		
+		toolbar.addAction(self.act_connect)
+		toolbar.addAction(self.act_disconnect)
+
+		toolbar.addSeparator()
 		toolbar.addAction(self.act_copy)
 		toolbar.addAction(self.act_paste)
 		
 		toolbar.addSeparator()
-		
 		toolbar.addAction(self.act_scale_fit)
 		
 		toolbar.addSeparator()
-		
 		toolbar.addAction(self.act_clear)
 		toolbar.addAction(self.act_break)
 
@@ -452,11 +465,43 @@ class MainWindow(QMainWindow):
 
 		tab_title = f"{cfg['username']}@{cfg['host']}"
 		tab.terminal.set_scale_to_fit(self.act_scale_fit.isChecked())
+		tab.connection_state_changed.connect(self._update_connection_actions)
 		idx = self.tabs.addTab(tab, tab_title)
 		self.tabs.setCurrentIndex(idx)
+		self._update_connection_actions()
 		tab.terminal.canvas.setFocus()
 
-	def open_connect_dialog(self, prefill_cfg: dict = None, file_path: str = None):
+	def _update_connection_actions(self, _state=None):
+		"""Abilita/disabilita Connect e Disconnect in base allo stato della scheda attiva."""
+		tab = self.tabs.currentWidget()
+		if tab is None:
+			self.act_connect.setEnabled(False)
+			self.act_disconnect.setEnabled(False)
+			return
+		connected = getattr(tab, "is_connected", False)
+		self.act_connect.setEnabled(not connected)
+		self.act_disconnect.setEnabled(connected)
+
+	def connect_current_session(self):
+		"""Riconnette la scheda corrente se disconnessa."""
+		tab = self.tabs.currentWidget()
+		if tab is None or getattr(tab, "is_connected", False):
+			return
+		# Riapre il dialogo precompilato e riconnette la scheda corrente
+		self.open_connect_dialog(existing_tab=tab)
+
+	def disconnect_current_session(self):
+		"""Disconnette la sessione SSH della scheda attiva mantenendo aperto il tab."""
+		tab = self.tabs.currentWidget()
+		if tab and getattr(tab, "is_connected", False):
+			tab.disconnect_session()
+			self._update_connection_actions()
+
+	def open_connect_dialog(self, prefill_cfg: dict = None, file_path: str = None, existing_tab=None):
+		if existing_tab is not None and prefill_cfg is None:
+			prefill_cfg = getattr(existing_tab, "config", None)
+			file_path = getattr(existing_tab, "file_path", None)
+
 		dialog = LoginDialog(self)
 		if prefill_cfg:
 			dialog.host_input.setText(prefill_cfg.get("host", ""))
@@ -468,11 +513,16 @@ class MainWindow(QMainWindow):
 		if dialog.exec():
 			cfg = dialog.get_config()
 			if not cfg["host"] or not cfg["username"]:
-				QMessageBox.warning(self, "Dati mancanti", "Inserisci almeno Host e Username.")
+				QMessageBox.warning(self, "Missing data", "Insert at least Host and Username.")
 				return
 			if prefill_cfg and "history" in prefill_cfg:
 				cfg["history"] = prefill_cfg["history"]
-			self._create_session_tab(cfg, file_path=file_path)
+
+			if existing_tab is not None:
+				existing_tab.reconnect(cfg)
+				self._update_connection_actions()
+			else:
+				self._create_session_tab(cfg, file_path=file_path)
 
 	def open_session_file(self):
 		file_path, _ = QFileDialog.getOpenFileName(
